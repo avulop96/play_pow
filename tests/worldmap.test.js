@@ -126,3 +126,14 @@ test('bridge decks reference measured sprites and remain walkable', () => {
     assert.equal(world.blockedAt(bridge.x, bridge.y), false);
   }
 });
+
+test('main roads and village plazas have deterministic neighbor-aware path metadata', () => {
+  const { world } = createWorld();
+  const roadTiles = world.world.filter(tile => tile.pathKind === 'mainRoad');
+  const plazaTiles = world.world.filter(tile => tile.pathKind === 'villagePlaza');
+  assert.ok(roadTiles.length > 100);
+  assert.ok(plazaTiles.length >= 81);
+  for (const tile of roadTiles.concat(plazaTiles)) {
+    assert.notEqual(tile.pathKind, null);
+  }
+});

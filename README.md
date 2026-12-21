@@ -59,3 +59,5 @@ python -m unittest tools/test_terrain_catalog.py
 ```
 
 The generated whole-world preview is `reports/world-map-preview.png`; the labeled regional contact sheet is `reports/biome-previews.png`. Runtime asset loading and map behavior are summarized in `reports/terrain_validation.md`. Context-specific transitions that do not match the fixed seed's shoreline, cliff, or waterfall masks remain available to the renderer rather than being placed arbitrarily. No new game image assets or online/co-op systems were added.
+
+The terrain catalog now includes stable semantic IDs, source-pixel pivots and footprints, directional connection masks, flip/rotation support, bridge assembly roles, and measured bank-to-deck metadata. Dirt and stone paths are tagged separately from natural ground, and bridge decks/assemblies use the existing building-parts and fence assets instead of Canvas-only deck polygons.

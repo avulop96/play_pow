@@ -18,11 +18,20 @@
 ## Checks
 
 ```text
-node --test tests/worldmap.test.js                 7 passing
-python -m unittest tools/test_terrain_catalog.py  2 passing
+node --test tests/worldmap.test.js                 8 passing
+python -m unittest tools/test_terrain_catalog.py  3 passing
 node --check js/worldmap.js                       passed
 node --check js/game.js                           passed
 git diff --check                                  passed
 ```
 
 Visual previews: `world-map-preview.png` and `biome-previews.png`.
+Additional bridge asset preview: `bridge-assets-preview.png`.
+
+## Stable terrain, path and bridge audit
+
+- Catalog entries now expose `id`, `source`, `sx/sy/sw/sh`, `category`, `subtype`, `pivot`, `footprint`, `rotation_support`, `flip_support`, `connection_mask`, `biome_tags`, and `usage`.
+- North/east/south/west uses logical bits 1/2/4/8. No isometric sprite is screen-rotated 90 degrees.
+- Main roads and plaza surfaces carry separate `pathKind` metadata and connect deterministically to neighboring road/plaza/bridge cells.
+- Bridge 50,66 uses measured assembly `building_parts_002`; 30,50 and 69,50 use measured deck crops `003/004`; 74,33 uses assembly `001`. Rail sections on deck crops use measured `fence` art, while bridge assemblies remain complete measured assets.
+- Procedural bridge drawing remains only as a documented load failure fallback. It is no longer the primary deck or rail appearance.

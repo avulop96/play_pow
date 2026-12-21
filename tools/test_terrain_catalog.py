@@ -54,6 +54,31 @@ class TerrainCatalogTests(unittest.TestCase):
         self.assertTrue(expected.issubset(runtime_ids))
         self.assertTrue(runtime_ids.issubset(catalog_ids))
 
+    def test_catalog_has_stable_connection_fields_and_bridge_metadata(self):
+        required = {
+            "id", "source", "sx", "sy", "sw", "sh", "category", "subtype",
+            "pivot", "footprint", "rotation_support", "flip_support",
+            "connection_mask", "biome_tags", "usage",
+        }
+        for sprite in self.sprites:
+            missing = required.difference(sprite)
+            self.assertFalse(missing, f"{sprite['id']}: {sorted(missing)}")
+
+        mapping = self.catalog["stable_id_mapping"]
+        for category, ids in mapping.items():
+            for asset_id in ids:
+                self.assertIn(asset_id, {sprite["id"] for sprite in self.sprites}, category)
+
+        metadata = self.catalog["connection_metadata"]
+        self.assertEqual(metadata["direction_mask"], {
+            "NORTH": 1, "EAST": 2, "SOUTH": 4, "WEST": 8,
+        })
+        for bridge_id in ("building_parts_001", "building_parts_002",
+                          "building_parts_003", "building_parts_004",
+                          "building_parts_005", "building_parts_006",
+                          "building_parts_007"):
+            self.assertIn(bridge_id, metadata["bridge_direction_metadata"])
+
 
 if __name__ == "__main__":
     unittest.main()

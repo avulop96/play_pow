@@ -8,10 +8,10 @@ const MAP=100,SEED=1337;
 const SPAWN={x:50,y:51};
 
 const BRIDGES=[
-  {x:50.0,y:66.0,hw:1.75,hh:3.1,dir:'ns',deckSprite:'building_parts_003'},
-  {x:30.2,y:50.0,hw:3.4,hh:1.65,dir:'ew',deckSprite:'building_parts_004'},
-  {x:69.8,y:50.0,hw:3.4,hh:1.65,dir:'ew',deckSprite:'building_parts_003'},
-  {x:74.0,y:33.0,hw:3.0,hh:1.65,dir:'ew',deckSprite:'building_parts_004'}
+  {x:50.0,y:66.0,hw:1.75,hh:3.1,dir:'ns',deckSprite:'building_parts_002'},
+  {x:30.2,y:50.0,hw:3.4,hh:1.65,dir:'ew',deckSprite:'building_parts_003'},
+  {x:69.8,y:50.0,hw:3.4,hh:1.65,dir:'ew',deckSprite:'building_parts_004'},
+  {x:74.0,y:33.0,hw:3.0,hh:1.65,dir:'ew',deckSprite:'building_parts_001'}
 ];
 
 function hash(x,y){
@@ -542,15 +542,18 @@ class WorldMap{
         const onHouseTrail=(y===44&&((x>=41&&x<=49)||(x>=51&&x<=59)))||(y===55&&((x>=41&&x<=49)||(x>=51&&x<=59)));
         const inFarmYard=x>=FARM.x0&&x<=FARM.x1&&y>=FARM.y0&&y<=FARM.y1;
 
+        let pathKind=null;
+        if(onNorthRoad||onSouthRoad||onEastWestRoad||onBrookRoad||onHouseTrail)pathKind='mainRoad';
+        if(inFarmYard)pathKind='farmSoil';
+        if(onBridge(x,y))pathKind='bridge';
         if(onNorthRoad||onSouthRoad||onEastWestRoad||onBrookRoad||onHouseTrail||inFarmYard||onBridge(x,y))type='dirt';
-        if(inPlaza)type='stone';
-        if(onShrineCourt)type='stone';
+        if(inPlaza||onShrineCourt){type='stone';pathKind=inPlaza?'villagePlaza':'sanctuaryCourt';}
         if((type==='grass'||type==='grass2')&&!isLakeOrRiver(x,y)&&nearWaterRing(x,y))type='sand'; // one-tile beach ring = soft shore transition
         if(onBridge(x,y))type='dirt';
         const waterKind=waterKindAt(x,y);
         if(waterKind)type='water';
 
-        const t={x,y,type,biome:biomeIndex,waterKind};
+        const t={x,y,type,biome:biomeIndex,waterKind,pathKind};
         this.world.push(t);
         this.tileGrid[y*MAP+x]=t;
         this.groundLayer[y*MAP+x]=CODE[type];

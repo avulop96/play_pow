@@ -123,6 +123,13 @@ const SAND_SHORE_TILES={
   8:['terrain_water_058'],9:['terrain_water_052','terrain_water_060'],
   12:['terrain_water_055','terrain_water_056']
 };
+const DIRT_PATH_TILES=['terrain_ground_033','terrain_ground_034','terrain_ground_035','terrain_ground_036','terrain_ground_037','terrain_ground_038','terrain_ground_039'];
+const STONE_PATH_TILES=['terrain_ground_053','terrain_ground_054','terrain_ground_055','terrain_ground_056','terrain_ground_057','terrain_ground_058','terrain_ground_059'];
+const BRIDGE_ASSETS={
+  assembly:{'001':'building_parts_001','002':'building_parts_002','005':'building_parts_005'},
+  deck:{'003':'building_parts_003','004':'building_parts_004'},
+  rail:'fence'
+};
 const WATER_NEIGHBORS=[[-1,0,1],[0,-1,2],[1,0,4],[0,1,8]]; // Bits follow the sprite's upper-left, upper-right, lower-right, lower-left edges.
 const TERRAIN_SPRITE_SCALE=0.62;
 function neighborMask(t,predicate){
@@ -134,7 +141,30 @@ function neighborMask(t,predicate){
   }
   return mask;
 }
+function pathConnectionMask(t){
+  let mask=0;
+  const wants=(nx,ny)=>{
+    if(nx<0||ny<0||nx>=MAP||ny>=MAP)return false;
+    const n=WM.tileGrid[ny*MAP+nx];
+    return n&&(n.pathKind===t.pathKind||n.pathKind==='mainRoad'||n.pathKind==='villagePlaza'||n.pathKind==='bridge');
+  };
+  if(wants(t.x,t.y-1))mask|=1;
+  if(wants(t.x+1,t.y))mask|=2;
+  if(wants(t.x,t.y+1))mask|=4;
+  if(wants(t.x-1,t.y))mask|=8;
+  return mask;
+}
 function terrainVariant(t){
+  if(t.pathKind==='mainRoad'||t.pathKind==='farmSoil'){
+    const variant=hash(t.x+491,t.y+829)>>>0;
+    const mask=pathConnectionMask(t);
+    return DIRT_PATH_TILES[(variant+mask)%DIRT_PATH_TILES.length];
+  }
+  if(t.pathKind==='villagePlaza'||t.pathKind==='sanctuaryCourt'){
+    const variant=hash(t.x+617,t.y+233)>>>0;
+    const mask=pathConnectionMask(t);
+    return STONE_PATH_TILES[(variant+mask)%STONE_PATH_TILES.length];
+  }
   const pool=GROUND_TILES[t.type]||GROUND_TILES.grass;
   const cardinal=WATER_NEIGHBORS.map(([dx,dy])=>{
     const nx=t.x+dx,ny=t.y+dy;
@@ -194,14 +224,17 @@ function terrainSpriteFor(t){
 PW.terrainAssets={
   ground:GROUND_TILES,
   groundTracks:GROUND_TRACKS,
+  paths:{dirt:DIRT_PATH_TILES,stone:STONE_PATH_TILES},
   cliffs:CLIFF_TILES,
   water:WATER_BASE,
   waterFeatures:WATER_FEATURES,
   grassShoreTransitions:GRASS_SHORE_TILES,
   sandShoreTransitions:SAND_SHORE_TILES,
-  waterfalls:WATERFALL_TILES
+  waterfalls:WATERFALL_TILES,
+  bridges:BRIDGE_ASSETS
 };
 PW.terrainSpriteFor=terrainSpriteFor;
+PW.terrainConnectionFor=t=>t.pathKind?pathConnectionMask(t):t.type==='water'?neighborMask(t,n=>n&&n.type==='water'):0;
 function tile(t,c=ctx,x,y){
   if(x===undefined){const p=screenPos(t.x,t.y);x=Math.round(p.x);y=Math.round(p.y);}
   const id=terrainSpriteFor(t);
@@ -400,17 +433,12 @@ function railPoints(b){
 }
 function railSegment(b,side,al0,al1){ // one span between two posts (both posts drawn)
   const g=bridgeGeom(b),across=g.wid*.9*side;
-  ctx.lineCap='round';
-  for(const [h,w,col] of [[RAIL_H,3,'#c58b52'],[RAIL_H*.5,2,'#8a5a34']]){
-    const q0=bpt(b,al0,across,BRIDGE_H+h),q1=bpt(b,al1,across,BRIDGE_H+h);
-    ctx.strokeStyle=C.outline;ctx.lineWidth=w+2;ctx.beginPath();ctx.moveTo(q0[0],q0[1]);ctx.lineTo(q1[0],q1[1]);ctx.stroke();
-    ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(q0[0],q0[1]);ctx.lineTo(q1[0],q1[1]);ctx.stroke();
-  }
-  for(const al of[al0,al1]){
-    const q0=bpt(b,al,across,BRIDGE_H),q1=bpt(b,al,across,BRIDGE_H+RAIL_H+2);
-    ctx.fillStyle=C.outline;ctx.fillRect(Math.round(q0[0])-2.5,Math.round(q1[1])-.5,5,Math.round(q0[1]-q1[1])+1);
-    ctx.fillStyle='#a8703f';ctx.fillRect(Math.round(q0[0])-1.5,Math.round(q1[1]),3,Math.round(q0[1]-q1[1]));
-    ctx.fillStyle='#d9a066';ctx.fillRect(Math.round(q0[0])-1.5,Math.round(q1[1]),3,2);
+  const mid=(al0+al1)*.5,q=bpt(b,mid,across,BRIDGE_H+3);
+  if(!SP.still(ctx,BRIDGE_ASSETS.rail,q[0],q[1],{flip:g.ns,scale:.34})){
+    ctx.lineCap='round';
+    const q0=bpt(b,al0,across,BRIDGE_H+RAIL_H),q1=bpt(b,al1,across,BRIDGE_H+RAIL_H);
+    ctx.strokeStyle=C.outline;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(q0[0],q0[1]);ctx.lineTo(q1[0],q1[1]);ctx.stroke();
+    ctx.strokeStyle='#c58b52';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(q0[0],q0[1]);ctx.lineTo(q1[0],q1[1]);ctx.stroke();
   }
 }
 function drawBridges(){
@@ -420,35 +448,20 @@ function drawBridges(){
     const g=bridgeGeom(b),L=g.len,Wd=g.wid;
     // water shadow
     quad([bpt(b,-L,-Wd,-3),bpt(b,L,-Wd,-3),bpt(b,L,Wd,-3),bpt(b,-L,Wd,-3)],'rgba(4,24,40,.28)');
-    // bank steps (two rows of boards past each end)
-    for(const end of[-1,1]){
-      for(let k=0;k<2;k++){
-        const a0=end*(L+.18+k*.42),a1=end*(L+.5+k*.42),h=BRIDGE_H-1-k*1.5;
-        quad([bpt(b,a0,-Wd*.92,h),bpt(b,a1,-Wd*.92,h),bpt(b,a1,Wd*.92,h),bpt(b,a0,Wd*.92,h)],k?'#8a5a34':'#a8703f',C.outline);
-      }
-    }
-    // side beams (visible thickness of the deck on both long sides)
-    for(const side of[-1,1]){
-      quad([bpt(b,-L,side*Wd,BRIDGE_H),bpt(b,L,side*Wd,BRIDGE_H),bpt(b,L,side*Wd,0),bpt(b,-L,side*Wd,0)],side>0?'#5c3a22':'#6e4628',C.outline);
-    }
-    // deck
-    const deck=bpt(b,0,0,BRIDGE_H),deckScale=L*64/143;
-    if(!SP.still(ctx,b.deckSprite||'building_parts_003',deck[0],deck[1],{flip:g.ns,scale:deckScale})){
+    const assetId=b.deckSprite||BRIDGE_ASSETS.deck[3];
+    const assembly=Object.values(BRIDGE_ASSETS.assembly).includes(assetId);
+    const asset=AS.still(assetId);
+    const deck=bpt(b,0,0,BRIDGE_H);
+    const sourceWidth=asset?.e.sw||asset?.e.w||143;
+    const deckScale=L*64/sourceWidth;
+    if(!SP.still(ctx,assetId,deck[0],deck[1],{flip:false,scale:deckScale})){
+      // Documented fallback: only used if a measured bridge asset fails to load.
       quad([bpt(b,-L,-Wd,BRIDGE_H),bpt(b,L,-Wd,BRIDGE_H),bpt(b,L,Wd,BRIDGE_H),bpt(b,-L,Wd,BRIDGE_H)],'#b07a46',C.outline);
-      const planks=Math.round(L*2/.55);
-      for(let i=0;i<planks;i++){
-        const a0=-L+(2*L)*i/planks,a1=-L+(2*L)*(i+1)/planks;
-        quad([bpt(b,a0,-Wd,BRIDGE_H),bpt(b,a1,-Wd,BRIDGE_H),bpt(b,a1,Wd,BRIDGE_H),bpt(b,a0,Wd,BRIDGE_H)],i%2?'#b98350':'#a86f3e','rgba(26,28,44,.55)');
-      }
     }
-    // piles under the near end of each side
-    for(const side of[-1,1])for(const end of[-1,1]){
-      const q0=bpt(b,end*(L-.35),side*(Wd-.12),BRIDGE_H),q1=bpt(b,end*(L-.35),side*(Wd-.12),-5);
-      ctx.fillStyle=C.outline;ctx.fillRect(Math.round(q0[0])-3,Math.round(q0[1]),6,Math.round(q1[1]-q0[1]));
-      ctx.fillStyle='#5c3a22';ctx.fillRect(Math.round(q0[0])-2,Math.round(q0[1]),4,Math.round(q1[1]-q0[1]));
+    if(!assembly){
+      const pts=railPoints(b);
+      for(let i=0;i<pts.length-1;i++)railSegment(b,-1,pts[i],pts[i+1]);
     }
-    // far rail only (near rail is queued with the entities)
-    {const pts=railPoints(b);for(let i=0;i<pts.length-1;i++)railSegment(b,-1,pts[i],pts[i+1]);}
   }
 }
 function drawBridgeNearRail(o){railSegment(o.b,1,o.a0,o.a1);}
@@ -838,6 +851,7 @@ function draw(){
     }
     for(let i=0;i<BRIDGES.length;i++){
       const br=BRIDGES[i];if(!onScreen(br.x,br.y))continue;
+      if(Object.values(BRIDGE_ASSETS.assembly).includes(br.deckSprite))continue;
       const pts=railPoints(br),wid=(br.dir==='ns'?br.hw:br.hh)*.9;
       for(let k=0;k<pts.length-1;k++){
         const mid=(pts[k]+pts[k+1])/2;
