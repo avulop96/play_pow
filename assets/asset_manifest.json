@@ -1,0 +1,1139 @@
+{
+  "schema_version": "1.0",
+  "assets": [
+    {
+      "source_path": "1796811784561.webp",
+      "category": "animals",
+      "asset_file": "animals/aquatic_creature_swim_sheet.webp",
+      "original_bytes": 1338942,
+      "optimized_bytes": 1064996,
+      "original_dimensions": [
+        1493,
+        640
+      ],
+      "optimized_dimensions": [
+        1493,
+        640
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [
+        [
+          1349,
+          496,
+          48,
+          48,
+          876
+        ]
+      ],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "1796882920080.webp",
+      "category": "environment",
+      "asset_file": "environment/ground_terrain_tiles.webp",
+      "original_bytes": 1393633,
+      "optimized_bytes": 1135752,
+      "original_dimensions": [
+        1152,
+        864
+      ],
+      "optimized_dimensions": [
+        1152,
+        864
+      ],
+      "original_mode": "RGB",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 563755,
+      "background_reference_rgb": [
+        22,
+        22,
+        30
+      ],
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "1796882975661.webp",
+      "category": "environment",
+      "asset_file": "environment/water_terrain_tiles.webp",
+      "original_bytes": 1318233,
+      "optimized_bytes": 1095486,
+      "original_dimensions": [
+        1152,
+        864
+      ],
+      "optimized_dimensions": [
+        1152,
+        864
+      ],
+      "original_mode": "RGB",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 610304,
+      "background_reference_rgb": [
+        21,
+        21,
+        29
+      ],
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "1796883666706.webp",
+      "category": "environment",
+      "asset_file": "environment/broadleaf_tree_canopy_sheet.webp",
+      "original_bytes": 1606792,
+      "optimized_bytes": 1399638,
+      "original_dimensions": [
+        1344,
+        756
+      ],
+      "optimized_dimensions": [
+        1344,
+        756
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [
+        [
+          1200,
+          612,
+          48,
+          48,
+          876
+        ]
+      ],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "1796883671740.webp",
+      "category": "environment",
+      "asset_file": "environment/conifer_tree_sheet.webp",
+      "original_bytes": 1637423,
+      "optimized_bytes": 1408326,
+      "original_dimensions": [
+        1344,
+        756
+      ],
+      "optimized_dimensions": [
+        1344,
+        756
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [
+        [
+          1200,
+          612,
+          48,
+          48,
+          876
+        ]
+      ],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "1796883677205.webp",
+      "category": "environment",
+      "asset_file": "environment/deciduous_tree_sheet.webp",
+      "original_bytes": 1749896,
+      "optimized_bytes": 1458044,
+      "original_dimensions": [
+        1344,
+        756
+      ],
+      "optimized_dimensions": [
+        1344,
+        756
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [
+        [
+          1199,
+          611,
+          50,
+          50,
+          920
+        ]
+      ],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "1796883682038.webp",
+      "category": "environment",
+      "asset_file": "environment/tree_top_variants_sheet.webp",
+      "original_bytes": 1517040,
+      "optimized_bytes": 1331782,
+      "original_dimensions": [
+        1344,
+        756
+      ],
+      "optimized_dimensions": [
+        1344,
+        756
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [
+        [
+          1200,
+          612,
+          48,
+          48,
+          876
+        ]
+      ],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "1796883686544.webp",
+      "category": "resources",
+      "asset_file": "resources/rock_ore_and_crystal_sheet.webp",
+      "original_bytes": 1563232,
+      "optimized_bytes": 1255696,
+      "original_dimensions": [
+        1344,
+        756
+      ],
+      "optimized_dimensions": [
+        1344,
+        756
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [
+        [
+          1200,
+          612,
+          48,
+          48,
+          876
+        ]
+      ],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "1796883691252.webp",
+      "category": "environment",
+      "asset_file": "environment/plant_and_shrub_variants_sheet.webp",
+      "original_bytes": 1708767,
+      "optimized_bytes": 1467046,
+      "original_dimensions": [
+        1344,
+        756
+      ],
+      "optimized_dimensions": [
+        1344,
+        756
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "1796883697160.webp",
+      "category": "environment",
+      "asset_file": "environment/glowing_tree_and_foliage_sheet.webp",
+      "original_bytes": 2440654,
+      "optimized_bytes": 2065530,
+      "original_dimensions": [
+        1344,
+        756
+      ],
+      "optimized_dimensions": [
+        1344,
+        756
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [
+        [
+          1200,
+          612,
+          48,
+          49,
+          878
+        ]
+      ],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "1796883710309.webp",
+      "category": "vfx",
+      "asset_file": "vfx/fire_and_flame_effects_sheet.webp",
+      "original_bytes": 1417567,
+      "optimized_bytes": 1255748,
+      "original_dimensions": [
+        1344,
+        756
+      ],
+      "optimized_dimensions": [
+        1344,
+        756
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [
+        [
+          1200,
+          612,
+          48,
+          48,
+          890
+        ]
+      ],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "1796885065081.webp",
+      "category": "buildings",
+      "asset_file": "buildings/village_house_variants_sheet.webp",
+      "original_bytes": 2048893,
+      "optimized_bytes": 1635388,
+      "original_dimensions": [
+        1152,
+        864
+      ],
+      "optimized_dimensions": [
+        1152,
+        864
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "1796885115965.webp",
+      "category": "furniture",
+      "asset_file": "furniture/furniture_and_workstations_sheet.webp",
+      "original_bytes": 1663194,
+      "optimized_bytes": 1362830,
+      "original_dimensions": [
+        1152,
+        864
+      ],
+      "optimized_dimensions": [
+        1152,
+        864
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "1796885200261.webp",
+      "category": "structures",
+      "asset_file": "structures/fences_walls_and_floor_tiles_sheet.webp",
+      "original_bytes": 1958144,
+      "optimized_bytes": 1641364,
+      "original_dimensions": [
+        1152,
+        864
+      ],
+      "optimized_dimensions": [
+        1152,
+        864
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "1796885248349.webp",
+      "category": "buildings",
+      "asset_file": "buildings/building_parts_bridges_doors_windows_sheet.webp",
+      "original_bytes": 1851519,
+      "optimized_bytes": 1496920,
+      "original_dimensions": [
+        1152,
+        864
+      ],
+      "optimized_dimensions": [
+        1152,
+        864
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "1796885285444.webp",
+      "category": "interactive",
+      "asset_file": "interactive/world_interaction_props_sheet.webp",
+      "original_bytes": 1579130,
+      "optimized_bytes": 1350408,
+      "original_dimensions": [
+        1152,
+        864
+      ],
+      "optimized_dimensions": [
+        1152,
+        864
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "1796885330177.webp",
+      "category": "vfx",
+      "asset_file": "vfx/magic_and_particle_effects_sheet.webp",
+      "original_bytes": 1611959,
+      "optimized_bytes": 1430508,
+      "original_dimensions": [
+        1152,
+        864
+      ],
+      "optimized_dimensions": [
+        1152,
+        864
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "1796885377366.webp",
+      "category": "items",
+      "asset_file": "items/general_items_and_props_sheet.webp",
+      "original_bytes": 1853315,
+      "optimized_bytes": 1560868,
+      "original_dimensions": [
+        1152,
+        864
+      ],
+      "optimized_dimensions": [
+        1152,
+        864
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [
+        [
+          1008,
+          720,
+          48,
+          48,
+          876
+        ]
+      ],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "1796885403545.webp",
+      "category": "interactive",
+      "asset_file": "interactive/lamps_portals_and_special_props_sheet.webp",
+      "original_bytes": 1839850,
+      "optimized_bytes": 1519440,
+      "original_dimensions": [
+        1152,
+        864
+      ],
+      "optimized_dimensions": [
+        1152,
+        864
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Animals/1796811873480.webp",
+      "category": "animals",
+      "asset_file": "animals/animal_sprite_sheet_01.webp",
+      "original_bytes": 1578015,
+      "optimized_bytes": 1160530,
+      "original_dimensions": [
+        1493,
+        640
+      ],
+      "optimized_dimensions": [
+        1493,
+        640
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [
+        [
+          1349,
+          496,
+          48,
+          48,
+          876
+        ]
+      ],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Animals/1796812029549.webp",
+      "category": "animals",
+      "asset_file": "animals/animal_sprite_sheet_02.webp",
+      "original_bytes": 1355297,
+      "optimized_bytes": 1042354,
+      "original_dimensions": [
+        1493,
+        640
+      ],
+      "optimized_dimensions": [
+        1493,
+        640
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [
+        [
+          1349,
+          496,
+          48,
+          48,
+          876
+        ]
+      ],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Animals/1796812120428.webp",
+      "category": "animals",
+      "asset_file": "animals/animal_sprite_sheet_03.webp",
+      "original_bytes": 1424248,
+      "optimized_bytes": 1118234,
+      "original_dimensions": [
+        1493,
+        640
+      ],
+      "optimized_dimensions": [
+        1493,
+        640
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [
+        [
+          1349,
+          496,
+          48,
+          48,
+          876
+        ]
+      ],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Animals/1796812184637.webp",
+      "category": "animals",
+      "asset_file": "animals/animal_sprite_sheet_04.webp",
+      "original_bytes": 1469083,
+      "optimized_bytes": 1062860,
+      "original_dimensions": [
+        1493,
+        640
+      ],
+      "optimized_dimensions": [
+        1493,
+        640
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [
+        [
+          1349,
+          496,
+          48,
+          48,
+          876
+        ]
+      ],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Animals/1796812509688.webp",
+      "category": "animals",
+      "asset_file": "animals/animal_sprite_sheet_05.webp",
+      "original_bytes": 1591303,
+      "optimized_bytes": 1079746,
+      "original_dimensions": [
+        1493,
+        640
+      ],
+      "optimized_dimensions": [
+        1493,
+        640
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [
+        [
+          1349,
+          496,
+          48,
+          48,
+          876
+        ]
+      ],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Animals/1796882724256.webp",
+      "category": "animals",
+      "asset_file": "animals/fox_sprite_sheet.webp",
+      "original_bytes": 1631725,
+      "optimized_bytes": 1412156,
+      "original_dimensions": [
+        1344,
+        756
+      ],
+      "optimized_dimensions": [
+        1344,
+        756
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [
+        [
+          1200,
+          612,
+          48,
+          48,
+          876
+        ]
+      ],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Animals/1796882771519.webp",
+      "category": "animals",
+      "asset_file": "animals/animal_sprite_sheet_07.webp",
+      "original_bytes": 1796118,
+      "optimized_bytes": 1528892,
+      "original_dimensions": [
+        1344,
+        756
+      ],
+      "optimized_dimensions": [
+        1344,
+        756
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Animals/1796882811196.webp",
+      "category": "animals",
+      "asset_file": "animals/chicken_sprite_sheet.webp",
+      "original_bytes": 1835876,
+      "optimized_bytes": 1572486,
+      "original_dimensions": [
+        1344,
+        756
+      ],
+      "optimized_dimensions": [
+        1344,
+        756
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Animals/1796883781043.webp",
+      "category": "animals",
+      "asset_file": "animals/rabbit_sprite_sheet.webp",
+      "original_bytes": 4910233,
+      "optimized_bytes": 4261344,
+      "original_dimensions": [
+        2688,
+        1512
+      ],
+      "optimized_dimensions": [
+        2688,
+        1512
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [
+        [
+          2528,
+          1352,
+          96,
+          96,
+          3408
+        ]
+      ],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Animals/1796884690008.webp",
+      "category": "animals",
+      "asset_file": "animals/deer_sprite_sheet.webp",
+      "original_bytes": 5538179,
+      "optimized_bytes": 4733800,
+      "original_dimensions": [
+        2688,
+        1512
+      ],
+      "optimized_dimensions": [
+        2688,
+        1512
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [
+        [
+          2528,
+          1352,
+          96,
+          96,
+          3408
+        ]
+      ],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Monster/1796815361104.webp",
+      "category": "npc",
+      "asset_file": "npc/monster_creature_sheet.webp",
+      "original_bytes": 1868375,
+      "optimized_bytes": 1547088,
+      "original_dimensions": [
+        1344,
+        756
+      ],
+      "optimized_dimensions": [
+        1344,
+        756
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Npc/.trashed-1799476826-1796884703671.webp",
+      "category": "npc",
+      "asset_file": "npc/npc_character_sheet_07.webp",
+      "original_bytes": 6260327,
+      "optimized_bytes": 5276690,
+      "original_dimensions": [
+        1664,
+        2496
+      ],
+      "optimized_dimensions": [
+        1664,
+        2496
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Npc/1796884409818.webp",
+      "category": "npc",
+      "asset_file": "npc/npc_character_sheet_01.webp",
+      "original_bytes": 5493152,
+      "optimized_bytes": 4703736,
+      "original_dimensions": [
+        1512,
+        2688
+      ],
+      "optimized_dimensions": [
+        1512,
+        2688
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Npc/1796884417669.webp",
+      "category": "npc",
+      "asset_file": "npc/npc_character_sheet_02.webp",
+      "original_bytes": 6278450,
+      "optimized_bytes": 5488442,
+      "original_dimensions": [
+        1408,
+        2816
+      ],
+      "optimized_dimensions": [
+        1408,
+        2816
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Npc/1796884432914.webp",
+      "category": "npc",
+      "asset_file": "npc/npc_character_sheet_03.webp",
+      "original_bytes": 6209704,
+      "optimized_bytes": 5356048,
+      "original_dimensions": [
+        1408,
+        2816
+      ],
+      "optimized_dimensions": [
+        1408,
+        2816
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Npc/1796884440936.webp",
+      "category": "npc",
+      "asset_file": "npc/npc_character_sheet_04.webp",
+      "original_bytes": 6260327,
+      "optimized_bytes": 5276690,
+      "original_dimensions": [
+        1664,
+        2496
+      ],
+      "optimized_dimensions": [
+        1664,
+        2496
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Npc/1796884844832.webp",
+      "category": "npc",
+      "asset_file": "npc/npc_character_sheet_05.webp",
+      "original_bytes": 6029691,
+      "optimized_bytes": 5067370,
+      "original_dimensions": [
+        1408,
+        2816
+      ],
+      "optimized_dimensions": [
+        1408,
+        2816
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Npc/1796884858783.webp",
+      "category": "npc",
+      "asset_file": "npc/npc_character_sheet_06.webp",
+      "original_bytes": 6451074,
+      "optimized_bytes": 5514698,
+      "original_dimensions": [
+        1408,
+        2816
+      ],
+      "optimized_dimensions": [
+        1408,
+        2816
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Player/1796880481578.webp",
+      "category": "player",
+      "asset_file": "player/player_character_sheet_01.webp",
+      "original_bytes": 5615003,
+      "optimized_bytes": 4803212,
+      "original_dimensions": [
+        1408,
+        2816
+      ],
+      "optimized_dimensions": [
+        1408,
+        2816
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Player/1796880576254.webp",
+      "category": "player",
+      "asset_file": "player/player_character_sheet_02.webp",
+      "original_bytes": 5590829,
+      "optimized_bytes": 4809548,
+      "original_dimensions": [
+        4096,
+        1024
+      ],
+      "optimized_dimensions": [
+        4096,
+        1024
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Player/1796880666107.webp",
+      "category": "player",
+      "asset_file": "player/player_character_sheet_03.webp",
+      "original_bytes": 5166151,
+      "optimized_bytes": 4506466,
+      "original_dimensions": [
+        5632,
+        704
+      ],
+      "optimized_dimensions": [
+        5632,
+        704
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Player/1796884280590.webp",
+      "category": "player",
+      "asset_file": "player/player_character_sheet_04.webp",
+      "original_bytes": 6533486,
+      "optimized_bytes": 5686634,
+      "original_dimensions": [
+        2048,
+        2048
+      ],
+      "optimized_dimensions": [
+        2048,
+        2048
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Player/1796884463799.webp",
+      "category": "player",
+      "asset_file": "player/player_character_sheet_05.webp",
+      "original_bytes": 4929740,
+      "optimized_bytes": 4275548,
+      "original_dimensions": [
+        5632,
+        704
+      ],
+      "optimized_dimensions": [
+        5632,
+        704
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [
+        [
+          5472,
+          544,
+          96,
+          96,
+          3408
+        ]
+      ],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Player/1796884470910.webp",
+      "category": "player",
+      "asset_file": "player/player_character_sheet_06.webp",
+      "original_bytes": 4746550,
+      "optimized_bytes": 4145918,
+      "original_dimensions": [
+        5632,
+        704
+      ],
+      "optimized_dimensions": [
+        5632,
+        704
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [
+        [
+          5472,
+          544,
+          96,
+          96,
+          3408
+        ]
+      ],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Player/1796884487979.webp",
+      "category": "player",
+      "asset_file": "player/player_character_sheet_07.webp",
+      "original_bytes": 5451374,
+      "optimized_bytes": 4635700,
+      "original_dimensions": [
+        4096,
+        1024
+      ],
+      "optimized_dimensions": [
+        4096,
+        1024
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [
+        [
+          3936,
+          864,
+          96,
+          96,
+          3408
+        ]
+      ],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Player/1796884494749.webp",
+      "category": "player",
+      "asset_file": "player/player_character_sheet_08.webp",
+      "original_bytes": 4964897,
+      "optimized_bytes": 4335424,
+      "original_dimensions": [
+        5632,
+        704
+      ],
+      "optimized_dimensions": [
+        5632,
+        704
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    },
+    {
+      "source_path": "Player/1796884511984.webp",
+      "category": "player",
+      "asset_file": "player/player_character_sheet_09.webp",
+      "original_bytes": 5552401,
+      "optimized_bytes": 4767444,
+      "original_dimensions": [
+        4096,
+        1024
+      ],
+      "optimized_dimensions": [
+        4096,
+        1024
+      ],
+      "original_mode": "RGBA",
+      "optimized_mode": "RGBA",
+      "watermark_components_removed": [],
+      "background_pixels_made_transparent": 0,
+      "background_reference_rgb": null,
+      "pixel_exact_after_cleanup": true
+    }
+  ]
+}

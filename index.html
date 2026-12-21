@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<link rel="icon" href="data:,">
+<title>Pixel World — Open World Edition</title>
+<style>
+:root{
+  color-scheme:dark;
+  --ink:#121621;
+  --panel:rgba(18,22,33,0.86);
+  --panel-solid:#121621;
+  --line:rgba(148,163,184,0.28);
+  --cream:#f4f1de;
+  --green:#6bb552;
+  --rare:#38bdf8;
+  --legendary:#f59e0b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18232b;color:var(--cream);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;touch-action:none}
+#game{display:block;width:100vw;height:100dvh;image-rendering:pixelated;background:#18232b}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+
+/* Top-Left: Compact Status & Active Quest Tracker */
+#hpBar{flex:1;height:7px;background:#0f172a;border:1px solid #334155;border-radius:4px;overflow:hidden}
+#hpFill{height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#22c55e);transition:width .18s}
+#hpText{font-size:9px;font-weight:bold;color:#86efac;white-space:nowrap}
+
+/* Top-Right: Cached OffscreenCanvas Minimap & Action Buttons */
+#topRight{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+#minimapWrap{background:var(--panel);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:6px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+#minimap{width:86px;height:86px;border-radius:4px;border:1px solid rgba(255,255,255,.15);image-rendering:pixelated;background:#18232b}
+#zoneName{font-size:9px;color:#cbd5e1;letter-spacing:.2px}
+.topBtns{display:flex;gap:4px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}
+.topBtns button{font:10px ui-monospace,monospace;color:var(--cream);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:5px 7px;cursor:pointer}
+.topBtns button:hover{border-color:var(--green);background:#22283a}
+#fullscreenBtn{font-size:12px}
+.profileCard{display:flex;align-items:center;gap:10px;padding:9px;margin:8px 0 12px;border:1px solid var(--line);border-radius:7px;background:#1a2231}
+.profileAvatar{width:54px;height:54px;display:grid;place-items:center;border:2px solid var(--green);border-radius:7px;background:#273b32;font-size:27px}
+.profileMeta{min-width:0;flex:1}.profileMeta b{display:block;font-size:13px;overflow-wrap:anywhere}.profileMeta small{display:block;color:#9aa0a8;font-size:10px;margin-top:4px;line-height:1.5}
+
+/* Prompts & Progress */
+#progress{height:100%;width:0;background:var(--green)}
+#toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:min(360px,88vw);padding:6px 12px;background:var(--panel);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:6px;opacity:0;transition:opacity .2s;z-index:50;font-size:11px;line-height:1.4;text-align:center}
+
+/* Fishing Fight Minigame HUD */
+#fishHud .fh-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:bold;margin-bottom:6px}
+#fishHud .fh-track{position:relative;height:14px;background:#090d16;border:1px solid #475569;border-radius:5px;overflow:hidden;margin-bottom:7px;cursor:pointer}
+#fishHud .fh-zone{position:absolute;top:0;bottom:0;background:rgba(34,197,94,0.42);border-left:2px solid #4ade80;border-right:2px solid #4ade80}
+#fishHud .fh-cursor{position:absolute;top:0;bottom:0;width:5px;background:#fef08a;box-shadow:0 0 6px #f59e0b;transform:translateX(-50%)}
+#fishHud .fh-bars{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;font-size:9px}
+#fishHud .fh-mini{height:6px;background:#0f172a;border:1px solid #334155;border-radius:3px;overflow:hidden;margin-top:2px}
+#fishHud .fh-fill{height:100%;width:50%;transition:width .06s}
+
+/* Bottom Hotbar */
+.hslot{width:38px;height:38px;background:rgba(15,23,42,.85);border:2px solid #475569;border-radius:6px;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .1s}
+.hslot.sel{border-color:#f4f1de;transform:translateY(-2px)}
+.hslot.r-common{border-color:#64748b}
+.hslot.r-rare{border-color:var(--rare)}
+.hslot.r-legendary{border-color:var(--legendary);box-shadow:inset 0 0 8px rgba(245,158,11,.3)}
+.hslot .hk{position:absolute;top:1px;left:3px;font-size:8px;color:#94a3b8}
+.hslot .hc{position:absolute;bottom:1px;right:3px;font-size:9px;font-weight:bold;color:#fff;text-shadow:0 1px 2px #000}
+.hslot img{width:22px;height:22px;object-fit:contain;image-rendering:pixelated}
+.hslot .hemoji{font-size:16px;line-height:1}
+
+/* Panels & Modals */
+.panel{pointer-events:auto;position:absolute;background:var(--panel);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.6);padding:14px;max-width:min(440px,92vw)}
+.panel h3{margin:0 0 8px;color:var(--green);font-size:14px;letter-spacing:.5px}
+.panel p{font-size:12px;line-height:1.55;margin:8px 0}
+.panel button{font:inherit;color:var(--cream);background:#273043;border:1px solid #64748b;border-radius:5px;padding:8px 12px;cursor:pointer}
+.panel button:hover:not(:disabled){border-color:var(--green);background:#334155}
+#assetBrowser{position:fixed;inset:5vh 3vw;z-index:40;display:none;overflow:hidden;max-width:none;width:auto;max-height:90vh;padding:12px}
+#assetBrowser.open{display:flex;flex-direction:column}
+#assetToolbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+#assetSearch{min-width:130px;flex:1;background:#0f172a;color:var(--cream);border:1px solid #475569;border-radius:5px;padding:8px;font:12px monospace}
+#assetCategory{background:#0f172a;color:var(--cream);border:1px solid #475569;border-radius:5px;padding:8px;font:12px monospace}
+#assetGrid{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:3px}
+.assetCard{min-width:0;background:#101827;border:1px solid #334155;border-radius:6px;padding:7px}
+.assetCard img{display:block;width:100%;height:100px;object-fit:contain;background:#0b1220;image-rendering:pixelated}
+.assetCard b{display:block;font-size:10px;overflow-wrap:anywhere;margin-top:5px}
+.assetCard small{display:block;color:#94a3b8;font-size:9px;margin-top:3px}
+#assetStatus{font-size:10px;color:#94a3b8;margin-left:auto}
+@media(max-width:600px){#assetBrowser{inset:2vh 2vw;padding:8px}#assetGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.topBtns button{padding:4px 5px;font-size:9px}}
+
+#inventory{left:50%;top:50%;transform:translate(-50%,-50%);width:min(390px,92vw);max-height:78vh;overflow:auto;display:none;z-index:15}
+#questModal{left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);max-height:80vh;overflow:auto;z-index:15}
+#botsModal{left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);max-height:80vh;overflow:auto;z-index:15}
+#fishReviewModal{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,94vw);max-height:84vh;overflow:auto;z-index:16}
+.dlg{display:flex;gap:10px;align-items:flex-start}
+#portrait{image-rendering:pixelated;border:2px solid #686e7a;border-radius:4px;background:#2a3a2c;flex:none}
+.dlg>div{flex:1}
+#dialogue .hint{color:#9aa0a8;text-align:right;font-size:10px;margin-top:4px}
+
+.item{display:flex;align-items:center;gap:8px;padding:6px 8px;margin-bottom:5px;background:rgba(15,23,42,.65);border:1px solid #334155;border-radius:5px}
+.item.r-rare{border-left:3px solid var(--rare)}
+.item.r-legendary{border-left:3px solid var(--legendary)}
+.item img{width:26px;height:26px;object-fit:contain;image-rendering:pixelated}
+.item .iem{font-size:18px;width:26px;text-align:center}
+.item b{margin-left:auto}
+.item button{width:auto;padding:4px 8px;margin:0 0 0 6px;font-size:11px}
+
+/* Mobile Controls */
+#controls{position:absolute;inset:0;display:none}
+#knob{position:absolute;left:50%;top:50%;width:40px;height:40px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(148,163,184,.72);border:2px solid #0f172a}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+
+[hidden]{display:none!important}
+
+/* Overlays (Title & Menu) */
+.overlay{position:absolute;inset:0;background:#0b0e17cc;display:flex;align-items:center;justify-content:center;pointer-events:auto;z-index:25;padding:12px;touch-action:auto}
+.overlay .panel{position:static;transform:none;width:min(360px,100%);max-height:100%;overflow:auto;background:var(--panel-solid)}
+.panel h2{margin:0;color:var(--green);font-size:20px;letter-spacing:2px}
+.panel .sub{color:#9aa0a8;font-size:11px;margin:2px 0 12px}
+.panel button{display:block;width:100%;margin:6px 0;text-align:center}
+.panel button.primary{background:#3f6f35;border-color:var(--green)}
+.panel .note{color:#9aa0a8;font-size:11px;line-height:1.5;margin:6px 0}
+.panel input[type=text]{width:100%;font:inherit;font-size:14px;color:var(--cream);background:#1a1c2c;border:1px solid #9aa0a8;border-radius:4px;padding:9px;margin:4px 0 10px}
+.panel label.chk{display:flex;gap:8px;align-items:center;font-size:12px;margin:10px 0 4px}
+.swatches{display:flex;gap:8px;margin:4px 0 6px}
+.panel .swatches button.sw{width:44px;height:44px;margin:0;padding:0;border:3px solid #1a1c2c}
+.panel .swatches button.sw.sel{border-color:var(--cream)}
+#craft{left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);max-height:84vh;overflow:auto;z-index:16}
+.recipe{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #334155}
+.recipe .note{margin:2px 0}
+.recipe button{width:auto;min-width:84px;margin:0}
+.recipe button:disabled{opacity:.45}
+.panel input[type=range]{width:100%;margin:2px 0 6px}
+
+/* ===== V3.3 HUD / mobile layout ===== */
+:root{--safe-b:env(safe-area-inset-bottom,0px);--safe-r:env(safe-area-inset-right,0px);--safe-l:env(safe-area-inset-left,0px);--safe-t:env(safe-area-inset-top,0px)}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#topLeft{position:absolute;left:calc(8px + var(--safe-l));top:calc(8px + var(--safe-t));display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:min(270px,62vw)}
+/* top status: position + FPS only */
+#debug{padding:4px 9px;background:var(--panel);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:6px;font-size:11px;line-height:1.3;color:var(--cream);box-shadow:0 4px 12px rgba(0,0,0,.35);white-space:nowrap}
+/* Quest button + cards */
+#questBtn{pointer-events:auto;min-height:36px;padding:6px 12px;font:bold 11px ui-monospace,monospace;color:var(--cream);background:var(--panel);backdrop-filter:blur(6px);border:1px solid var(--line);border-left:3px solid var(--legendary);border-radius:8px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+#questBtn:active,#questBtn.on{border-color:var(--legendary);background:#2a2f44}
+#quest{width:min(260px,64vw);padding:9px 11px;background:var(--panel);backdrop-filter:blur(8px);border:1px solid var(--line);border-left:3px solid var(--legendary);border-radius:8px;font-size:12px;line-height:1.45;color:var(--cream);box-shadow:0 8px 22px rgba(0,0,0,.5);pointer-events:auto;cursor:pointer}
+#quest .q-head{display:flex;justify-content:space-between;color:var(--legendary);font-weight:bold;font-size:10px;margin-bottom:3px;letter-spacing:.4px}
+#quest b{display:block;font-size:13px;margin-bottom:3px}
+#quest .q-obj{display:flex;justify-content:space-between;gap:8px;font-size:11px;margin-top:3px}
+#quest .q-cnt{color:var(--rare);font-weight:bold}#quest .q-cnt.done{color:var(--green)}
+#quest .q-tip{margin-top:6px;font-size:9px;color:#94a3b8}
+/* Tools (collapsible) */
+#toolsWrap{position:relative;pointer-events:auto}
+#toolsMenu{position:absolute;right:0;top:calc(100% + 4px);display:flex;flex-direction:column;gap:4px;z-index:6;min-width:112px}
+#toolsMenu button{text-align:left;padding:8px 10px;font-size:11px}
+.topBtns button{min-height:32px}
+/* HP bar sits just above the hotbar */
+#hpWrap{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(58px + var(--safe-b));display:flex;align-items:center;gap:6px;width:min(190px,52vw);pointer-events:none}
+#hpBar{flex:1;height:7px;background:#0f172a;border:1px solid #334155;border-radius:4px;overflow:hidden}
+#hpFill{height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#22c55e);transition:width .18s}
+#hpText{font-size:9px;font-weight:bold;color:#86efac;white-space:nowrap;text-shadow:0 1px 2px #000}
+/* Bottom toolbar: centred, safe-area aware, never touching the screen edge */
+#hotbar{position:absolute;left:50%;bottom:calc(10px + var(--safe-b));transform:translateX(-50%);display:flex;gap:5px;padding:5px;background:var(--panel);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:10px;pointer-events:auto;box-shadow:0 6px 20px rgba(0,0,0,.5);max-width:calc(100vw - 16px)}
+.hslot{flex:none}
+#prompt{position:absolute;left:50%;bottom:calc(112px + var(--safe-b));transform:translateX(-50%);padding:6px 14px;background:var(--panel);backdrop-filter:blur(6px);border:1px solid var(--rare);border-radius:14px;font-size:12px;display:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+#progressWrap{position:absolute;left:50%;bottom:calc(98px + var(--safe-b));transform:translateX(-50%);width:150px;height:7px;background:#0f172a;border:1px solid var(--line);border-radius:4px;overflow:hidden;display:none}
+#fishHud{position:absolute;left:50%;bottom:calc(122px + var(--safe-b));transform:translateX(-50%);width:min(320px,88vw);padding:9px 11px;background:rgba(12,17,27,0.92);backdrop-filter:blur(8px);border:1px solid var(--rare);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.65);pointer-events:auto;z-index:12}
+#dialogue{left:50%;bottom:calc(76px + var(--safe-b));transform:translateX(-50%);width:min(460px,92vw);display:none;z-index:14}
+#help{position:absolute;right:10px;bottom:10px;padding:5px 8px;background:var(--panel);border:1px solid var(--line);border-radius:5px;font-size:10px;color:#cbd5e1}
+/* Touch controls: joystick left, three round buttons on a thumb arc (right). Arc centre O = 56px from the right edge, 104px above the bottom. */
+#controls{position:absolute;inset:0;display:none}
+#stick{position:absolute;left:calc(16px + var(--safe-l));bottom:calc(76px + var(--safe-b));width:104px;height:104px;border-radius:50%;background:rgba(18,22,33,.45);border:2px solid var(--line);pointer-events:auto;touch-action:none}
+#arc{position:absolute;right:0;bottom:0;width:0;height:0;--R:98px;--ox:calc(56px + var(--safe-r));--oy:calc(104px + var(--safe-b))}
+.touchbtn{position:absolute;box-sizing:border-box;flex:none;display:grid;place-items:center;padding:0;margin:0;aspect-ratio:1/1;border-radius:9999px;border:2px solid var(--line);background:var(--panel);color:var(--cream);font:bold 12px ui-monospace,monospace;letter-spacing:.5px;pointer-events:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:none;text-size-adjust:none;box-shadow:0 4px 12px rgba(0,0,0,.45);zoom:1;transform:none}
+.touchbtn:active{filter:brightness(1.35);transform:scale(.94)}
+#atk{width:68px!important;height:68px!important;min-width:68px!important;min-height:68px!important;right:calc(var(--ox) + var(--R)*.7193 - 34px);bottom:calc(var(--oy) + var(--R)*.6947 - 34px);background:rgba(153,27,27,.88);border-color:#fca5a5;font-size:13px}
+#act{width:60px!important;height:60px!important;min-width:60px!important;min-height:60px!important;right:calc(var(--ox) + var(--R)*.9962 - 30px);bottom:calc(var(--oy) + var(--R)*.0872 - 30px);background:rgba(21,94,117,.88);border-color:#67e8f9}
+#bag{width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;right:calc(var(--ox) + var(--R)*.1219 - 28px);bottom:calc(var(--oy) + var(--R)*.9925 - 28px);background:rgba(55,48,163,.88);border-color:#a5b4fc}
+#act.bite{background:rgba(245,158,11,.95);border-color:#fef08a;color:#0f172a;animation:pulse .35s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+@media(pointer:coarse){#controls{display:block}#help{display:none}.hslot{width:36px;height:36px}}
+@media(max-width:480px){#minimap{width:74px;height:74px}#arc{--R:92px}}
+@media(max-height:420px){#arc{--oy:calc(70px + var(--safe-b));--R:78px}#stick{bottom:calc(46px + var(--safe-b));width:92px;height:92px}}
+/* Grid inventory: icons only, quantity badge in the corner */
+#items .bagGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.panel .bslot{position:relative;display:grid;place-items:center;width:auto;margin:0;padding:0;aspect-ratio:1/1;background:rgba(15,23,42,.85);border:2px solid #475569;border-radius:9px}
+.panel .bslot img{width:68%;height:68%;object-fit:contain;image-rendering:pixelated;pointer-events:none}
+.panel .bslot .iem{font-size:24px;line-height:1;pointer-events:none}
+.panel .bslot .bq{position:absolute;right:3px;bottom:1px;font:bold 10px ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;pointer-events:none}
+.panel .bslot.r-rare{border-color:var(--rare)}.panel .bslot.r-legendary{border-color:var(--legendary);box-shadow:inset 0 0 8px rgba(245,158,11,.3)}
+.panel .bslot.sel{border-color:var(--cream);background:#243049}
+.panel .bslot.empty{opacity:.3;border-style:dashed;pointer-events:none}
+#bagDetail{min-height:44px;margin-top:9px;padding:8px 10px;background:rgba(15,23,42,.65);border:1px solid #334155;border-radius:8px;font-size:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#bagDetail .bd-name{font-weight:bold}#bagDetail .bd-gear{width:100%;color:#9fd88a;font-size:10px}
+#bagDetail button{width:auto;margin:0 0 0 auto;padding:5px 12px;font-size:11px}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div id="topLeft">
+    <div id="debug"><div id="debugText">(0, 0) · 0 FPS</div></div>
+    <button id="questBtn" type="button" aria-label="Quest: tap for current quest, double-tap for full quest list">📜 Quest</button>
+    <div id="quest" hidden title="Tap to close"></div>
+  </div>
+
+  <div id="topRight">
+    <div id="minimapWrap">
+      <canvas id="minimap" width="100" height="100"></canvas>
+      <div id="zoneName">Central Village</div>
+    </div>
+    <div class="topBtns">
+      <div id="toolsWrap">
+        <button id="toolsBtn" type="button" aria-expanded="false" aria-controls="toolsMenu">🛠 Tools</button>
+        <div id="toolsMenu" hidden>
+          <button id="fishRevBtn" type="button">🎣 Fish</button>
+          <button id="assetBrowserBtn" type="button">🧩 Assets</button>
+          <button id="botsBtn" type="button">🤖 Bots (6)</button>
+        </div>
+      </div>
+      <button id="menuBtn" type="button">☰ Menu</button>
+      <button id="fullscreenBtn" type="button" aria-label="Toàn màn hình" title="Toàn màn hình">⛶</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <div id="prompt"></div>
+  <div id="progressWrap"><div id="progress"></div></div>
+
+  <div id="fishHud" hidden>
+    <div class="fh-head">
+      <span id="fhTitle" style="color:#38bdf8">🎣 FIGHTING FISH</span>
+      <span id="fhHint" style="color:#fef08a">[E / Space / Tap] Pull in Green!</span>
+    </div>
+    <div class="fh-track" id="fhTrack">
+      <div class="fh-zone" id="fhZone"></div>
+      <div class="fh-cursor" id="fhCursor"></div>
+    </div>
+    <div class="fh-bars">
+      <div><span>REEL <b id="fhProgTxt">25%</b></span><div class="fh-mini"><div class="fh-fill" id="fhProgBar" style="background:#22c55e;width:25%"></div></div></div>
+      <div><span>TENSION <b id="fhTensTxt">20%</b></span><div class="fh-mini"><div class="fh-fill" id="fhTensBar" style="background:#f59e0b;width:20%"></div></div></div>
+      <div><span>TIME <b id="fhTimeTxt">16s</b></span><div class="fh-mini"><div class="fh-fill" id="fhTimeBar" style="background:#38bdf8;width:100%"></div></div></div>
+    </div>
+  </div>
+
+  <div id="hpWrap"><div id="hpBar"><div id="hpFill"></div></div><span id="hpText">HP 100/100</span></div>
+  <div id="hotbar"></div>
+
+  <div id="inventory" class="panel">
+    <h3>Bag</h3>
+    <div id="items"></div>
+    <button id="bagCloseBtn" type="button" style="margin-top:8px">Close [I / Esc]</button>
+  </div>
+
+  <div id="questModal" class="panel" hidden>
+    <h3>Quest Journal</h3>
+    <div id="questList"></div>
+    <button id="questCloseBtn" type="button" style="margin-top:8px">Close [Q / Esc]</button>
+  </div>
+
+  <div id="botsModal" class="panel" hidden>
+    <h3>Active Adventurer Bots</h3>
+    <p class="note" style="margin:0 0 8px">Autonomous player-bots exploring, gathering, fishing, and completing quests across the realm.</p>
+    <div id="botsList"></div>
+    <button id="botsCloseBtn" type="button" style="margin-top:8px">Close [B / Esc]</button>
+  </div>
+
+  <div id="fishReviewModal" class="panel" hidden>
+    <h3>Fishing &amp; Fish Shadow Review Board</h3>
+    <p class="note" style="margin:0 0 8px">Live canvas preview of the native fishing sprite sheets, dynamic rod-tip line anchoring, and underwater fish shadows (Small / Medium / Large / Rare).</p>
+    <canvas id="fishReviewCanvas" width="400" height="190" style="width:100%;height:auto;border:1px solid #334155;border-radius:6px;background:#0f172a;display:block;margin-bottom:8px"></canvas>
+    <div id="fishReviewMeta" style="font-size:10px;line-height:1.45;color:#cbd5e1;margin-bottom:8px"></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button id="fishRevAnimBtn" type="button" style="flex:1;margin:0">Cycle Anim State</button>
+      <button id="fishRevCloseBtn" type="button" style="flex:1;margin:0">Close [Esc]</button>
+    </div>
+  </div>
+
+  <div id="dialogue" class="panel">
+    <div class="dlg">
+      <img id="portrait" alt="" width="56" height="56" hidden>
+      <div><h3 id="speaker">Elder Moss</h3><p id="line"></p></div>
+    </div>
+    <div class="hint">E / Space / Act · Continue</div>
+  </div>
+
+  <div id="controls">
+    <div id="stick"><div id="knob"></div></div>
+    <div id="arc">
+      <button id="atk" class="touchbtn" type="button" aria-label="Attack">ATK</button>
+      <button id="act" class="touchbtn" type="button" aria-label="Action">ACT</button>
+      <button id="bag" class="touchbtn" type="button" aria-label="Bag">BAG</button>
+    </div>
+  </div>
+
+  <div id="craft" class="panel" hidden>
+    <h3>Campfire Crafting</h3>
+    <div id="recipes"></div>
+    <button id="craftClose" type="button" style="margin-top:8px">Close</button>
+  </div>
+
+  <div id="menu" class="overlay" hidden><div class="panel">
+    <h3>Menu</h3><div id="menuInfo" class="note"></div>
+    <button id="btnSaveFile" class="primary" type="button">Save to file</button>
+    <button id="btnLoadFile" type="button">Load from file…</button>
+    <label class="chk"><input type="checkbox" id="autosaveChk"> Autosave in this browser</label>
+    <label class="chk"><input type="checkbox" id="musicChk"> Music</label>
+    <label class="chk"><input type="checkbox" id="sfxChk"> Sound effects</label>
+    <div class="note">Volume</div><input type="range" id="volRange" min="0" max="100" step="5" aria-label="Volume">
+    <div id="menuStatus" class="note"></div>
+    <button id="btnTitle" type="button">Save &amp; quit to title</button>
+    <button id="btnClose" type="button">Resume</button>
+    <p class="note">No server stores your progress. Download a save file to keep it safe or to move it to another device or browser.</p>
+  </div></div>
+
+  <div id="title" class="overlay"><div class="panel">
+    <h2>PIXEL WORLD</h2><div class="sub">Static web edition · Open World</div>
+    <div id="indexProfile" class="profileCard" hidden><div class="profileAvatar" id="indexAvatar">🧑🏻‍🌾</div><div class="profileMeta"><b id="indexName">Traveler</b><small id="indexStats">Chưa có dữ liệu nhân vật</small></div></div>
+    <div id="titleMain">
+      <button id="btnContinue" class="primary" type="button" hidden>Continue</button>
+      <div id="continueInfo" class="note" hidden></div>
+      <button id="btnNew" type="button">New Game</button>
+      <button id="btnImport" type="button">Load Save File…</button>
+      <p class="note">Progress is autosaved in this browser. Download a save file from the menu to keep it safe.</p>
+    </div>
+    <div id="titleCreate" hidden>
+      <div class="note">Character name</div>
+      <input id="nameIn" type="text" maxlength="16" placeholder="Traveler" autocomplete="off" spellcheck="false">
+      <div class="note">Shirt colour: <b id="shirtName"></b></div>
+      <div class="swatches" id="swatches"></div>
+      <button id="btnStart" class="primary" type="button">Start</button>
+      <button id="btnBack" type="button">Back</button>
+    </div>
+  </div></div>
+
+  <section id="assetBrowser" class="panel" aria-label="Asset atlas browser" aria-hidden="true">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><h3 style="margin:0">V3 Asset Atlas · Source Sheets</h3><span id="assetStatus">Loading manifest…</span><button id="assetBrowserClose" type="button">Close</button></div>
+    <div id="assetToolbar"><input id="assetSearch" type="search" placeholder="Search spritesheets…" aria-label="Search assets"><select id="assetCategory" aria-label="Filter category"><option value="all">All categories</option></select></div>
+    <div id="assetGrid"></div>
+  </section>
+
+  <input type="file" id="fileIn" accept=".json,application/json" hidden>
+  <div id="help">WASD: Move · E/Space: Act · K: Attack · R: Aim · 1-8: Hotbar · I: Bag · Q: Full quests · B: Bots · Esc: Menu</div>
+</div>
+<script src="assets/atlas.js?v=v46-terrain-assets"></script>
+<script src="assets/atlas_frame_crops.js?v=v46-terrain-assets"></script>
+<script src="js/asset_catalog.js?v=v46-terrain-assets"></script>
+<script src="js/asset_browser.js?v=v46-terrain-assets"></script>
+<script src="js/assets.js?v=v46-terrain-assets"></script>
+<script src="js/sprites.js?v=v46-terrain-assets"></script>
+<script src="js/audio.js?v=v46-terrain-assets"></script>
+<script src="js/worldmap.js?v=v46-terrain-assets"></script>
+<script src="js/bot.js?v=v46-terrain-assets"></script>
+<script src="js/dungeon.js?v=v46-terrain-assets"></script>
+<script src="js/fishing.js?v=v46-terrain-assets"></script>
+<script src="js/game.js?v=v46-terrain-assets"></script>
+</body>
+</html>

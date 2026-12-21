@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Sprite Atlas Auditor</title>
+<style>
+:root{color-scheme:dark;font:15px/1.5 system-ui,sans-serif;background:#101820;color:#eef3ed}
+body{max-width:980px;margin:32px auto;padding:0 20px}
+h1{margin-bottom:4px}p{color:#b9c9c1}
+section{padding:18px;margin:16px 0;border:1px solid #38534b;border-radius:10px;background:#172621}
+label{display:block;margin:12px 0;font-weight:600}
+input,button{font:inherit}
+input[type=file]{display:block;margin-top:6px;max-width:100%}
+button{padding:9px 14px;margin:8px 8px 0 0;border:0;border-radius:6px;background:#74d6a0;color:#102017;font-weight:700;cursor:pointer}
+button:disabled{opacity:.45;cursor:wait}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;min-height:80px;padding:12px;background:#0b1411;border-radius:6px}
+.note{font-size:.92em}
+</style>
+</head>
+<body>
+<h1>Sprite Atlas Auditor</h1>
+<p>Measure alpha-trimmed bounds in every registered frame using Canvas 2D pixel data. The tool runs locally in this browser and exports measured entity metadata plus an image/frame audit report.</p>
+<section>
+  <p class="note">When hosted with the game, choose <strong>Audit project assets</strong>. For a zero-server <code>file://</code> session, load the generated metadata JSON and select the repository's <code>assets</code> folder.</p>
+  <button id="project" type="button">Audit project assets</button>
+  <label>Entity metadata JSON
+    <input id="metadata" type="file" accept=".json,application/json">
+  </label>
+  <label>Assets folder (select the repository's assets directory)
+    <input id="folder" type="file" accept="image/*" webkitdirectory multiple>
+  </label>
+  <button id="audit" type="button">Measure selected files</button>
+  <button id="downloadMetadata" type="button" disabled>Download measured entity JSON</button>
+  <button id="downloadReport" type="button" disabled>Download audit report</button>
+</section>
+<section>
+  <strong id="status">Waiting for metadata and sprite sheets.</strong>
+  <pre id="results" aria-live="polite"></pre>
+</section>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let metadata=null,folderFiles=[];
+let measuredMetadata=null,auditReport=null;
+
+function setStatus(message){$('status').textContent=message;}
+function setResults(message){$('results').textContent=message;}
+function download(name,data){
+  const blob=new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'});
+  const url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),0);
+}
+function imageFromFile(file){
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(file),image=new Image();
+    image.onload=()=>{URL.revokeObjectURL(url);resolve(image);};
+    image.onerror=()=>{URL.revokeObjectURL(url);reject(new Error(`Unable to decode ${file.name}`));};
+    image.src=url;
+  });
+}
+function imageFromUrl(url){
+  return new Promise((resolve,reject)=>{
+    const image=new Image();
+    image.onload=()=>resolve(image);
+    image.onerror=()=>reject(new Error(`Unable to load ${url}`));
+    image.src=url;
+  });
+}
+async function loadProjectMetadata(){
+  const response=await fetch('../assets/entity_sprite_metadata.json');
+  if(!response.ok)throw new Error(`Metadata request failed (${response.status}).`);
+  metadata=await response.json();
+  setStatus(`Loaded project metadata for ${metadata.sources.length} source sheets.`);
+}
+$('project').addEventListener('click',async()=>{
+  try{await loadProjectMetadata();}catch(error){setStatus(error.message);}
+});
+$('metadata').addEventListener('change',async event=>{
+  const file=event.target.files[0];if(!file)return;
+  try{
+    metadata=JSON.parse(await file.text());
+    setStatus(`Loaded metadata for ${metadata.sources.length} source sheets.`);
+  }catch(error){setStatus(`Invalid metadata JSON: ${error.message}`);}
+});
+$('folder').addEventListener('change',event=>{
+  folderFiles=Array.from(event.target.files||[]);
+  setStatus(`Selected ${folderFiles.length} files from the assets folder.`);
+});
+
+function alphaBounds(data,width,height){
+  let left=width,top=height,right=-1,bottom=-1;
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    if(data[(y*width+x)*4+3]===0)continue;
+    if(x<left)left=x;if(x>right)right=x;if(y<top)top=y;if(y>bottom)bottom=y;
+  }
+  return right<left?null:{x:left,y:top,w:right-left+1,h:bottom-top+1};
+}
+function equalRect(a,b){
+  return !!a&&!!b&&a.x===b.x&&a.y===b.y&&a.w===b.w&&a.h===b.h;
+}
+function findSheet(source,provided){
+  if(provided){
+    const file=folderFiles.find(candidate=>{
+      const path=(candidate.webkitRelativePath||candidate.name).replaceAll('\\','/');
+      return path.endsWith('/'+source)||path===source||candidate.name===source.split('/').pop();
+    });
+    if(!file)throw new Error(`Missing sheet ${source}; select the complete assets folder.`);
+    return imageFromFile(file);
+  }
+  return imageFromUrl(new URL(`../assets/${source}`,location.href).href);
+}
+async function loadSheet(source,provided){
+  const image=await findSheet(source,provided);
+  const canvas=document.createElement('canvas');
+  canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+  const context=canvas.getContext('2d',{willReadFrequently:true});
+  context.drawImage(image,0,0);
+  return{image,data:context.getImageData(0,0,canvas.width,canvas.height)};
+}
+function wholeImageBounds(sheet){
+  return alphaBounds(sheet.data.data,sheet.image.naturalWidth,sheet.image.naturalHeight);
+}
+function measureFrame(sheet,frame){
+  const cell=frame.cellRect;
+  const {width,height}=sheet.image;
+  if(!cell||cell.x<0||cell.y<0||cell.w<=0||cell.h<=0||
+     cell.x+cell.w>width||cell.y+cell.h>height){
+    throw new Error(`Frame cell is outside its ${width}x${height} source image.`);
+  }
+  const bounds=alphaBoundsInImage(sheet.data, width, cell);
+  if(!bounds)return null;
+  const local={x:bounds.x-cell.x,y:bounds.y-cell.y,w:bounds.w,h:bounds.h};
+  const anchor=frame.anchorSource||{x:cell.w/2,y:cell.h};
+  return{
+    sourceRect:bounds,
+    cellRect:cell,
+    row:frame.row,
+    column:frame.column,
+    sourceSize:frame.sourceSize||{w:cell.w,h:cell.h},
+    anchorSource:anchor,
+    spriteSourceSize:local,
+    pivot:{x:.5,y:1},
+    anchorSource:anchor,
+    offsetX:local.x+local.w/2-anchor.x,
+    offsetY:local.y+local.h-anchor.y,
+    sourceSizeKnown:!!frame.sourceSizeKnown
+  };
+}
+function alphaBoundsInImage(imageData,imageWidth,rect){
+  const {x,y,w,h}=rect,data=imageData.data;
+  let left=w,top=h,right=-1,bottom=-1;
+  for(let row=0;row<h;row++)for(let col=0;col<w;col++){
+    if(data[((y+row)*imageWidth+x+col)*4+3]===0)continue;
+    if(col<left)left=col;if(col>right)right=col;if(row<top)top=row;if(row>bottom)bottom=row;
+  }
+  return right<left?null:{x:x+left,y:y+top,w:right-left+1,h:bottom-top+1};
+}
+async function audit(){
+  if(!metadata||!Array.isArray(metadata.sources))throw new Error('Load entity metadata JSON first.');
+  const provided=folderFiles.length>0;
+  if(!provided&&location.protocol==='file:')throw new Error('Select the assets folder when using file://.');
+  $('audit').disabled=true;setStatus('Reading sprite pixels…');
+  try{
+    const updated=JSON.parse(JSON.stringify(metadata));
+    const rows=[],errors=[],entitySources=new Set(
+      Object.values(updated.entities).flatMap(group=>Object.values(group).map(entity=>entity.source))
+    );
+    let frameCount=0,changed=0;
+    const imageRows=[];
+    for(let sourceIndex=0;sourceIndex<metadata.sources.length;sourceIndex++){
+      const source=metadata.sources[sourceIndex];
+      setStatus(`Measuring source ${sourceIndex+1}/${metadata.sources.length}: ${source}`);
+      const sheet=await loadSheet(source,provided);
+      const sourceType=source.includes('_atlas_01.')?'packed_atlas':'source_sheet';
+      imageRows.push({source,sourceType,width:sheet.image.naturalWidth,height:sheet.image.naturalHeight,
+        alphaBounds:wholeImageBounds(sheet),registered:entitySources.has(source)});
+      for(const group of ['stills','anims']){
+        for(const [id,entity] of Object.entries(updated.entities[group]||{})){
+          if(entity.source!==source)continue;
+          entity.frames=entity.frames.map((frame,index)=>{
+            frameCount++;
+            const measured=measureFrame(sheet,frame);
+            if(!measured){errors.push(`${id}[${index}]: no visible pixels`);return frame;}
+            if(!equalRect(frame.sourceRect,measured.sourceRect))changed++;
+            return measured;
+          });
+          rows.push({id,group,source:entity.source,frames:entity.frames.length});
+        }
+      }
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+    }
+    if(provided){
+      for(const file of folderFiles){
+        if(!/\.(png|webp|jpe?g|gif)$/i.test(file.name))continue;
+        const path=(file.webkitRelativePath||file.name).replaceAll('\\','/');
+        const source=metadata.sources.find(item=>path.endsWith('/'+item)||path===item);
+        if(!source){
+          const image=await imageFromFile(file),canvas=document.createElement('canvas');
+          canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+          const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(image,0,0);
+          const pixels=context.getImageData(0,0,canvas.width,canvas.height);
+          imageRows.push({source:path,sourceType:'unregistered_image',width:canvas.width,height:canvas.height,
+            alphaBounds:alphaBounds(pixels.data,canvas.width,canvas.height),registered:false});
+        }
+      }
+    }
+    measuredMetadata=updated;
+    auditReport={schema_version:1,method:'CanvasRenderingContext2D.getImageData alpha > 0',
+      sourceImageCount:imageRows.length,sourceSheetCount:imageRows.filter(image=>image.sourceType==='source_sheet').length,
+      packedAtlasCount:imageRows.filter(image=>image.sourceType==='packed_atlas').length,
+      unregisteredSourceSheetCount:imageRows.filter(image=>image.sourceType==='source_sheet'&&!image.registered).length,
+      registeredSourceCount:entitySources.size,
+      entityFrameCount:frameCount,changedFrameCount:changed,errors,images:imageRows,entities:rows};
+    $('downloadMetadata').disabled=false;$('downloadReport').disabled=false;
+    setStatus(`Audit complete: ${imageRows.length} images, ${frameCount} frames, ${changed} changed trims, ${errors.length} errors.`);
+    setResults(JSON.stringify(auditReport,null,2));
+  }catch(error){setStatus(error.message);setResults(error.stack||'');}
+  finally{$('audit').disabled=false;}
+}
+$('audit').addEventListener('click',()=>audit());
+$('downloadMetadata').addEventListener('click',()=>measuredMetadata&&download('entity_sprite_metadata.json',measuredMetadata));
+$('downloadReport').addEventListener('click',()=>auditReport&&download('sprite_audit_report.json',auditReport));
+if(location.protocol!=='file:')loadProjectMetadata().catch(()=>{});
+</script>
+</body>
+</html>

@@ -1,0 +1,197 @@
+{
+  "project": "Assets_PXG",
+  "processed_at_utc": "2026-12-10T07:08:27Z",
+  "input_archive": "Assets_PXG.zip",
+  "input_archive_bytes": 145787963,
+  "original_archive_sha256": "7a1333c1ef16f9f26b4d9dfb97cbc191d83906b797286617acc8401fa889c145",
+  "source_asset_count": 46,
+  "source_code_files_found": [],
+  "source_integration": "not_performed_no_source_code_or_loader_present_in_input_archive",
+  "categories_created": [
+    "player",
+    "npc",
+    "animals",
+    "environment",
+    "resources",
+    "items",
+    "buildings",
+    "structures",
+    "furniture",
+    "crafting",
+    "decoration",
+    "interactive",
+    "landmarks",
+    "vfx"
+  ],
+  "assets_by_category": {
+    "animals": 11,
+    "environment": 8,
+    "resources": 1,
+    "vfx": 2,
+    "buildings": 2,
+    "furniture": 1,
+    "structures": 1,
+    "interactive": 2,
+    "items": 1,
+    "npc": 8,
+    "player": 9
+  },
+  "original_png_total_bytes": 148629791,
+  "optimized_webp_total_bytes": 126104828,
+  "webp_asset_savings_bytes": 22524963,
+  "webp_asset_savings_percent": 15.16,
+  "atlas_count": 11,
+  "atlas_total_bytes": 139635750,
+  "atlas_details": [
+    {
+      "category": "animals",
+      "atlas": "animals/animals_atlas_01.webp",
+      "mapping": "animals/animals_atlas_01.json",
+      "dimensions": [
+        7505,
+        2932
+      ],
+      "regions": 11,
+      "bytes": 27828581,
+      "format": "png_lossless"
+    },
+    {
+      "category": "buildings",
+      "atlas": "buildings/buildings_atlas_01.webp",
+      "mapping": "buildings/buildings_atlas_01.json",
+      "dimensions": [
+        2320,
+        872
+      ],
+      "regions": 2,
+      "bytes": 4307129,
+      "format": "png_lossless"
+    },
+    {
+      "category": "environment",
+      "atlas": "environment/environment_atlas_01.webp",
+      "mapping": "environment/environment_atlas_01.json",
+      "dimensions": [
+        8112,
+        1636
+      ],
+      "regions": 8,
+      "bytes": 15851621,
+      "format": "png_lossless"
+    },
+    {
+      "category": "furniture",
+      "atlas": "furniture/furniture_atlas_01.webp",
+      "mapping": "furniture/furniture_atlas_01.json",
+      "dimensions": [
+        1160,
+        872
+      ],
+      "regions": 1,
+      "bytes": 1876010,
+      "format": "png_lossless"
+    },
+    {
+      "category": "interactive",
+      "atlas": "interactive/interactive_atlas_01.webp",
+      "mapping": "interactive/interactive_atlas_01.json",
+      "dimensions": [
+        2320,
+        872
+      ],
+      "regions": 2,
+      "bytes": 3914341,
+      "format": "png_lossless"
+    },
+    {
+      "category": "items",
+      "atlas": "items/items_atlas_01.webp",
+      "mapping": "items/items_atlas_01.json",
+      "dimensions": [
+        1160,
+        872
+      ],
+      "regions": 1,
+      "bytes": 2055968,
+      "format": "png_lossless"
+    },
+    {
+      "category": "npc",
+      "atlas": "npc/npc_atlas_01.webp",
+      "mapping": "npc/npc_atlas_01.json",
+      "dimensions": [
+        7184,
+        5328
+      ],
+      "regions": 8,
+      "bytes": 33245448,
+      "format": "lossless_webp"
+    },
+    {
+      "category": "player",
+      "atlas": "player/player_atlas_01.webp",
+      "mapping": "player/player_atlas_01.json",
+      "dimensions": [
+        7576,
+        7736
+      ],
+      "regions": 9,
+      "bytes": 43016372,
+      "format": "lossless_webp"
+    },
+    {
+      "category": "resources",
+      "atlas": "resources/resources_atlas_01.webp",
+      "mapping": "resources/resources_atlas_01.json",
+      "dimensions": [
+        1352,
+        764
+      ],
+      "regions": 1,
+      "bytes": 1802737,
+      "format": "png_lossless"
+    },
+    {
+      "category": "structures",
+      "atlas": "structures/structures_atlas_01.webp",
+      "mapping": "structures/structures_atlas_01.json",
+      "dimensions": [
+        1160,
+        872
+      ],
+      "regions": 1,
+      "bytes": 2157655,
+      "format": "png_lossless"
+    },
+    {
+      "category": "vfx",
+      "atlas": "vfx/vfx_atlas_01.webp",
+      "mapping": "vfx/vfx_atlas_01.json",
+      "dimensions": [
+        2512,
+        872
+      ],
+      "regions": 2,
+      "bytes": 3579888,
+      "format": "png_lossless"
+    }
+  ],
+  "gemini_sparkle_components_removed": 20,
+  "background_pixels_made_transparent": 1174059,
+  "background_processing": "Only two opaque terrain sheets had border-connected charcoal background made transparent.",
+  "lossless_validation": "All optimized WebP images pixel-validated against the cleaned source RGBA images. Every atlas region crop pixel-validated against its corresponding WebP asset. Player and NPC atlases were additionally re-encoded to lossless WebP and pixel-verified.",
+  "atlas_mapping_scope": "Each complete source spritesheet is packed intact as one region. Runtime per-frame alpha trims, bottom-center pivots, and uniform entity scales are declared in assets/entity_sprite_metadata.json. frame_count=1 describes the packed sheet region only.",
+  "review_items": [
+    {
+      "file": "all spritesheets",
+      "issue": "Internal animation frame grids and per-frame anchors need authoritative game metadata; original sheet layout is preserved intact."
+    },
+    {
+      "file": "project source",
+      "issue": "No JavaScript/HTML/CSS/game loader files were present; path integration and runtime testing were not possible."
+    }
+  ],
+  "duplicate_files_found": 0,
+  "errors": [],
+  "atlas_formats": "Lossless WebP for player and npc atlases; lossless PNG for remaining category atlases."
+}
