@@ -4,14 +4,14 @@
 'use strict';
 const PW=window.PW=window.PW||{};
 
-const MAP=100,SEED=1337;
-const SPAWN={x:50,y:51};
+const MAP=128,SEED=1337;
+const SPAWN={x:64,y:65};
 
 const BRIDGES=[
-  {x:50.0,y:66.0,hw:1.75,hh:3.1,dir:'ns',deckSprite:'building_parts_002'},
-  {x:30.2,y:50.0,hw:3.4,hh:1.65,dir:'ew',deckSprite:'building_parts_003'},
-  {x:69.8,y:50.0,hw:3.4,hh:1.65,dir:'ew',deckSprite:'building_parts_004'},
-  {x:74.0,y:33.0,hw:3.0,hh:1.65,dir:'ew',deckSprite:'building_parts_001'}
+  {x:64.0,y:80.0,hw:1.75,hh:3.1,dir:'ns',deckSprite:'building_parts_002'},
+  {x:44.2,y:64.0,hw:3.4,hh:1.65,dir:'ew',deckSprite:'building_parts_003'},
+  {x:83.8,y:64.0,hw:3.4,hh:1.65,dir:'ew',deckSprite:'building_parts_004'},
+  {x:88.0,y:47.0,hw:3.0,hh:1.65,dir:'ew',deckSprite:'building_parts_001'}
 ];
 
 function hash(x,y){
@@ -31,38 +31,55 @@ function randGen(seed){
   };
 }
 
+function migrateLegacyPosition(x,y,oldMapSize){
+  if(!Number.isFinite(x)||!Number.isFinite(y))return{x:SPAWN.x,y:SPAWN.y};
+  if(oldMapSize===100)return{
+    x:Math.max(.7,Math.min(MAP-1.7,x+14)),
+    y:Math.max(.7,Math.min(MAP-1.7,y+14))
+  };
+  if(oldMapSize>0&&oldMapSize!==MAP){
+    return{
+      x:Math.max(.7,Math.min(MAP-1.7,x*(MAP/oldMapSize))),
+      y:Math.max(.7,Math.min(MAP-1.7,y*(MAP/oldMapSize)))
+    };
+  }
+  return{x,y};
+}
+
 const iso=(x,y)=>({x:(x-y)*32,y:(x+y)*16});
 const distIso=(a,b)=>{const p=iso(a.x-b.x,a.y-b.y);return Math.hypot(p.x,p.y);};
 
 function waterKindAt(x,y){
+  // Open ocean occupies the expanded eastern and southern margins.
+  if((x>=112&&y>=14)||(y>=112&&x>=14))return'sea';
   const lake=(cx,cy,phase)=>{
     const dx=(x-cx)/9.2,dy=(y-cy)/9.8;
     const angle=Math.atan2(dy,dx);
     const edge=1+.065*Math.sin(angle*3+phase)+.035*Math.sin(angle*5-phase)+.02*Math.cos(angle*2+phase);
     return dx*dx+dy*dy<=edge*edge;
   };
-  if(lake(21,50,.35)||lake(79,50,1.1))return'lake';
-  if(x>=24&&x<=76){
-    const ry=66+Math.sin((x-50)*0.11)*1.8+Math.sin((x-50)*0.29)*.42;
-    const halfWidth=1.28+.18*Math.sin(x*.31)+.12*Math.cos(x*.17);
+  if(lake(35,64,.35)||lake(93,64,1.1))return'lake';
+  if(x>=38&&x<=90){
+    const ry=80+Math.sin((x-64)*0.11)*1.8+Math.sin((x-64)*0.29)*.42;
+    const halfWidth=1.28+.18*Math.sin((x-14)*.31)+.12*Math.cos((x-14)*.17);
     if(Math.abs(y-ry)<=halfWidth)return'river';
   }
-  if(y>=22&&y<=43){
-    const bx=74+Math.sin((y-33)*0.22)*1.5+Math.sin(y*.47)*.34;
-    const halfWidth=1.08+.12*Math.sin(y*.39);
+  if(y>=36&&y<=57){
+    const bx=88+Math.sin((y-47)*0.22)*1.5+Math.sin((y-14)*.47)*.34;
+    const halfWidth=1.08+.12*Math.sin((y-14)*.39);
     if(Math.abs(x-bx)<=halfWidth)return'river';
   }
-  if(y>=57&&y<=67){
-    const t=(y-57)/10;
-    const westX=22.3+2.2*t+Math.sin(t*3)*.35;
-    const eastX=78.7-2.2*t+Math.sin(t*2.7+1)*.32;
-    const width=1.48+.16*Math.sin(y*.43);
+  if(y>=71&&y<=81){
+    const t=(y-71)/10;
+    const westX=36.3+2.2*t+Math.sin(t*3)*.35;
+    const eastX=92.7-2.2*t+Math.sin(t*2.7+1)*.32;
+    const width=1.48+.16*Math.sin((y-14)*.43);
     if(Math.abs(x-westX)<=width||Math.abs(x-eastX)<=width)return'river';
   }
-  if(y>=66&&y<=79){
-    const t=(79-y)/13;
-    const cascadeX=81-5*t+Math.sin(t*7)*.42;
-    if(Math.abs(x-cascadeX)<=1.38)return y>=73&&y<=77?'waterfall':'river';
+  if(y>=80&&y<=93){
+    const t=(93-y)/13;
+    const cascadeX=95-5*t+Math.sin(t*7)*.42;
+    if(Math.abs(x-cascadeX)<=1.38)return y>=87&&y<=91?'waterfall':'river';
   }
   return null;
 }
@@ -85,10 +102,10 @@ function nearBridgeApproach(x,y){
 const inWater=(x,y)=>isLakeOrRiver(x,y)&&!onBridge(x,y);
 
 const reservedAt=(x,y)=>isLakeOrRiver(x,y)||!!onBridge(x,y)||nearBridgeApproach(x,y)||
-  (x>=38&&x<=62&&y>=38&&y<=61)||
-  (x>=40&&x<=60&&y>=6&&y<=22)||
-  (Math.abs(x-50)<=3&&y>=17&&y<=86)||
-  (Math.abs(y-50)<=3&&x>=24&&x<=76);
+  (x>=52&&x<=76&&y>=52&&y<=75)||
+  (x>=54&&x<=74&&y>=20&&y<=36)||
+  (Math.abs(x-64)<=3&&y>=31&&y<=100)||
+  (Math.abs(y-64)<=3&&x>=38&&x<=90);
 
 function grid(n,r){
   const c=[];
@@ -104,24 +121,26 @@ function vnoise(x,y,scale,salt){
   return (r(x0,y0)*(1-u)+r(x0+1,y0)*u)*(1-v)+(r(x0,y0+1)*(1-u)+r(x0+1,y0+1)*u)*v;
 }
 // Village layout constants (single source of truth for terrain, fences and NPC patrol bounds).
-const PLAZA={x0:46,x1:54,y0:46,y1:54};
-const CAMPFIRE={x:50.0,y:48.2};
-const FARM={x0:39.6,x1:45.4,y0:45.6,y1:51.4};
-const SHRINE_PLATEAU={x0:44,x1:56,y0:9,y1:20,level:1};
-const MOSS_PATROL={x0:46.8,x1:54.4,y0:46.8,y1:53.6};
+const PLAZA={x0:60,x1:68,y0:60,y1:68};
+const CAMPFIRE={x:64.0,y:62.2};
+const FARM={x0:53.6,x1:59.4,y0:59.6,y1:65.4};
+const SHRINE_PLATEAU={x0:58,x1:70,y0:23,y1:34,level:1};
+const MOSS_PATROL={x0:60.8,x1:68.4,y0:60.8,y1:67.6};
 
-// Expanded overworld regions. Coordinates stay inside the original 100x100 world
-// to preserve existing saves, collision grids, camera bounds and player movement.
+// Expanded overworld regions. Layout data stays in one source of truth:
+// geometry and bridges in worldmap.js; measured asset IDs in atlas.js/catalog.
 const REGIONS=[
-  {id:'mistwood',name:'Misty Pinewood',x0:7,x1:37,y0:8,y1:37,biome:'forest',level:1},
-  {id:'sunmeadow',name:'Sunflower Meadow',x0:63,x1:93,y0:8,y1:37,biome:'meadow',level:1},
-  {id:'ember_quarry',name:'Emberstone Quarry',x0:8,x1:40,y0:68,y1:93,biome:'quarry',level:2},
-  {id:'crystal_highlands',name:'Crystal Highlands',x0:60,x1:92,y0:68,y1:93,biome:'crystal',level:2},
-  {id:'west_lake',name:'Western Mirror Lake',x0:7,x1:35,y0:39,y1:62,biome:'lake',level:1},
-  {id:'east_lake',name:'Eastern Sunburst Lake',x0:65,x1:93,y0:39,y1:62,biome:'lake',level:1},
-  {id:'world_tree',name:'World Tree Sanctuary',x0:38,x1:62,y0:7,y1:23,biome:'sanctuary',level:3},
-  {id:'village',name:'Central Village',x0:38,x1:62,y0:38,y1:62,biome:'village',level:1},
-  {id:'south_bank',name:'Southern Crystal Bank',x0:40,x1:60,y0:66,y1:94,biome:'crystal',level:2}
+  {id:'mistwood',name:'Misty Pinewood',x0:21,x1:51,y0:22,y1:51,biome:'forest',level:1},
+  {id:'sunmeadow',name:'Sunflower Meadow',x0:77,x1:107,y0:22,y1:51,biome:'meadow',level:1},
+  {id:'ember_quarry',name:'Emberstone Quarry',x0:22,x1:54,y0:82,y1:107,biome:'quarry',level:2},
+  {id:'crystal_highlands',name:'Crystal Highlands',x0:74,x1:106,y0:82,y1:107,biome:'crystal',level:2},
+  {id:'west_lake',name:'Western Mirror Lake',x0:21,x1:49,y0:53,y1:76,biome:'lake',level:1},
+  {id:'east_lake',name:'Eastern Sunburst Lake',x0:79,x1:107,y0:53,y1:76,biome:'lake',level:1},
+  {id:'world_tree',name:'World Tree Sanctuary',x0:52,x1:76,y0:21,y1:37,biome:'sanctuary',level:3},
+  {id:'village',name:'Central Village',x0:52,x1:76,y0:52,y1:76,biome:'village',level:1},
+  {id:'south_bank',name:'Southern Crystal Bank',x0:54,x1:74,y0:80,y1:108,biome:'crystal',level:2},
+  {id:'east_sea',name:'Azure Eastern Sea',x0:112,x1:127,y0:14,y1:127,biome:'sea',level:0},
+  {id:'south_sea',name:'Southern Open Sea',x0:14,x1:127,y0:112,y1:127,biome:'sea',level:0}
 ];
 
 function regionContains(region,x,y){
@@ -163,7 +182,7 @@ class WorldMap{
 
     // 1. Elder Moss — Central Plaza North-East
     this.npc={
-      x:52.2,y:49.5,homeX:52.2,homeY:49.5,name:'Elder Moss',
+      x:66.2,y:63.5,homeX:66.2,homeY:63.5,name:'Elder Moss',
       face:'down',walk:0,talking:false,state:'idle',timer:2.2,tx:52.2,ty:49.5,stuck:0,rng:randGen(SEED+404),
       lines:[
         'Welcome to the newly organized Pixel World, traveler!',
@@ -174,7 +193,7 @@ class WorldMap{
 
     // 2. Angler Finn — Western Mirror Lake Pier Approach
     this.anglerNpc={
-      x:34.2,y:48.2,name:'Angler Finn',walk:0,talking:false,
+      x:48.2,y:62.2,name:'Angler Finn',walk:0,talking:false,
       lines:[
         'Ahoy! The West and East lakes teem with 9 species of fish.',
         'Craft a Fishing Rod at the village campfire (2 Wood + 1 Stone), face the shoreline, and press E or Space to cast!',
@@ -185,9 +204,9 @@ class WorldMap{
     // 3. Villager Clara — Village Farm Garden Caretaker (4-dir patrol + idle)
     this.femaleNpc={
       id:'female',
-      x:45.2,y:47.2,homeX:45.2,homeY:47.2,
+      x:59.2,y:61.2,homeX:59.2,homeY:61.2,
       face:'left',walk:0,running:false,talkTimer:0,
-      waypoints:[{x:45.2,y:47.2},{x:45.2,y:50.5},{x:42.5,y:51.5},{x:45.2,y:50.5}],
+      waypoints:[{x:59.2,y:61.2},{x:59.2,y:64.5},{x:56.5,y:65.5},{x:59.2,y:64.5}],
       wpIdx:0,waitTimer:2.5,
       name:'Villager Clara',
       lines:[
@@ -200,9 +219,9 @@ class WorldMap{
     // 4. Forester Bram — Northern Grove & Plaza Patrol (4-dir patrol + idle)
     this.maleNpc={
       id:'male',
-      x:48.2,y:44.0,homeX:48.2,homeY:44.0,
+      x:62.2,y:58.0,homeX:62.2,homeY:58.0,
       face:'down',walk:0,running:false,talkTimer:0,
-      waypoints:[{x:48.2,y:44.0},{x:51.8,y:44.0},{x:51.8,y:46.8},{x:48.2,y:46.8}],
+      waypoints:[{x:62.2,y:58.0},{x:65.8,y:58.0},{x:65.8,y:60.8},{x:62.2,y:60.8}],
       wpIdx:0,waitTimer:2.8,
       name:'Forester Bram',
       lines:[
@@ -226,7 +245,9 @@ class WorldMap{
   getZoneLabel(x,y){
     const region=this.getRegionAt(x,y);
     if(region)return region.name;
-    if(y>64)return'Southern Crystal Bank';
+    if(x>=112)return'Azure Eastern Sea';
+    if(y>=112)return'Southern Open Sea';
+    if(y>78)return'Southern Crystal Bank';
     return'Whispering Woods';
   }
 
@@ -266,6 +287,33 @@ class WorldMap{
     const x0=Math.floor(cx),y0=Math.floor(cy),fx=cx-x0,fy=cy-y0;
     const a=E[y0*MAP+x0],b=E[y0*MAP+x0+1],c=E[(y0+1)*MAP+x0],d=E[(y0+1)*MAP+x0+1];
     return (a*(1-fx)+b*fx)*(1-fy)+(c*(1-fx)+d*fx)*fy;
+  }
+
+  canTraverse(fromX,fromY,toX,toY,ignore){
+    if(!Number.isFinite(toX)||!Number.isFinite(toY))return false;
+    if(toX<0||toY<0||toX>=MAP||toY>=MAP)return false;
+    if(this.blockedAt(toX,toY,ignore))return false;
+    const rise=this.elevAt(toX,toY)-this.elevAt(fromX,fromY);
+    return rise<=1.0;
+  }
+
+  safePointNear(x,y){
+    const candidates=[[x,y]];
+    for(let r=1;r<=12;r++){
+      for(let dy=-r;dy<=r;dy++){
+        for(let dx=-r;dx<=r;dx++){
+          if(Math.abs(dx)!==r&&Math.abs(dy)!==r)continue;
+          candidates.push([x+dx,y+dy]);
+        }
+      }
+    }
+    for(const [tx,ty] of candidates){
+      if(tx<.7||ty<.7||tx>=MAP-1.7||ty>=MAP-1.7)continue;
+      if(!this.blockedAt(tx,ty)){
+        return{x:tx,y:ty};
+      }
+    }
+    return{x:SPAWN.x,y:SPAWN.y};
   }
 
   rebuildSpatialGrids(){
@@ -314,9 +362,9 @@ class WorldMap{
   initFarmPlots(){
     this.farmPlots=[];
     const coords=[
-      [41.0,47.0],[42.5,47.0],[44.0,47.0],
-      [41.0,48.5],[42.5,48.5],[44.0,48.5],
-      [41.0,50.0],[42.5,50.0],[44.0,50.0]
+      [55.0,61.0],[56.5,61.0],[58.0,61.0],
+      [55.0,62.5],[56.5,62.5],[58.0,62.5],
+      [55.0,64.0],[56.5,64.0],[58.0,64.0]
     ];
     const initialStates=[
       {soil:'watered',stage:4,grow:0},
@@ -350,10 +398,10 @@ class WorldMap{
     };
 
     // 4 Organized Village Cottages surrounding the Central Plaza
-    add({kind:'house',x:41.5,y:41.5,still:'house_starter',bias:.9,shadow:54,clear:3.5,col:grid(3,19)});
-    add({kind:'house',x:58.5,y:41.5,still:'house_starter',bias:.9,shadow:54,clear:3.5,col:grid(3,19)});
-    add({kind:'house',x:41.5,y:57.5,still:'house_starter',bias:.9,shadow:54,clear:3.5,col:grid(3,19)});
-    add({kind:'house',x:58.5,y:57.5,still:'house_starter',bias:.9,shadow:54,clear:3.5,col:grid(3,19)});
+    add({kind:'house',x:55.5,y:55.5,still:'house_variants_002',bias:.9,shadow:54,clear:3.8,col:grid(3,19)});
+    add({kind:'house',x:72.5,y:55.5,still:'house_variants_005',bias:.9,shadow:54,clear:3.8,col:grid(3,19)});
+    add({kind:'house',x:55.5,y:71.5,still:'house_variants_008',bias:.9,shadow:54,clear:3.8,col:grid(3,19)});
+    add({kind:'house',x:72.5,y:71.5,still:'house_variants_015',bias:.9,shadow:54,clear:4.2,col:grid(3,19)});
 
     // Fences: straight runs around clear enclosures (farm, animal pen, cottage yards) with wide walk-through gaps.
     // Sprite 'fence' runs along the world Y axis; flipping it makes a run along the X axis.
@@ -371,35 +419,35 @@ class WorldMap{
       fenceLine(x0,y0,x0,y1,gaps.w);fenceLine(x1,y0,x1,y1,gaps.e);
     };
     // Farm: wide gate on the plaza (east) side, second opening on the south side.
-    fenceRect(FARM.x0,FARM.y0,FARM.x1+.6,FARM.y1,{e:[[47.5,50.2]],s:[[41,43]]});
+    fenceRect(FARM.x0,FARM.y0,FARM.x1+.6,FARM.y1,{e:[[61.5,64.2]],s:[[55,57]]});
     // Animal pen west of the farm, gate towards the road.
-    fenceRect(35,53,39,57,{n:[[36,38]]});
+    fenceRect(49,67,53,71,{n:[[50,52]]});
     // Cottage yards: only the two outer sides are fenced, the plaza-facing sides stay open.
-    fenceLine(37.5,38,37.5,45,[[40,42]]);fenceLine(37.5,38,45.5,38,[[41,43]]);
-    fenceLine(62.5,38,62.5,45,[[40,42]]);fenceLine(54.5,38,62.5,38,[[57,59]]);
-    fenceLine(37.5,54,37.5,61,[]);fenceLine(37.5,61,45.5,61,[[41,43]]);
-    fenceLine(62.5,54,62.5,61,[]);fenceLine(54.5,61,62.5,61,[[57,59]]);
+    fenceLine(51.5,52,51.5,59,[[54,56]]);fenceLine(51.5,52,59.5,52,[[55,57]]);
+    fenceLine(76.5,52,76.5,59,[[54,56]]);fenceLine(68.5,52,76.5,52,[[71,73]]);
+    fenceLine(51.5,68,51.5,75,[]);fenceLine(51.5,75,59.5,75,[[55,57]]);
+    fenceLine(76.5,68,76.5,75,[]);fenceLine(68.5,75,76.5,75,[[71,73]]);
 
     // Central Campfire Crafting Hub (animated campfire sheet)
     add({kind:'campfire',x:CAMPFIRE.x,y:CAMPFIRE.y,clear:1.2,col:[[0,0,16]],prompt:'Craft at campfire',reach:48,onUse:callbacks.openCraft});
-    this.flies.push({x:51.0,y:47.4});
+    this.flies.push({x:65.0,y:61.4});
 
     // Northern Sacred Grove — Giant World Tree & Ancient Shrine
-    add({kind:'world_tree',x:50,y:11.5,still:'tree_ancient',scale:1.25,shadow:66,clear:4.5,col:grid(3,24)});
-    add({kind:'shrine',x:50,y:17,still:'shrine',scale:1,shadow:34,clear:3.0,col:[[0,0,18]],prompt:'Examine shrine',promptFn:callbacks.shrinePrompt,onUse:callbacks.shrineUse,reach:54,idx:0,
+    add({kind:'world_tree',x:64,y:25.5,still:'tree_ancient',scale:1.25,shadow:66,clear:4.5,col:grid(3,24)});
+    add({kind:'shrine',x:64,y:31,still:'shrine',scale:1,shadow:34,clear:3.0,col:[[0,0,18]],prompt:'Examine shrine',promptFn:callbacks.shrinePrompt,onUse:callbacks.shrineUse,reach:54,idx:0,
       lines:[
         'The crystal hums beneath the towering World Tree. Ancient roots coil around the stone altar.',
         'Faint emerald sparks drift upward, resonating with the waters of the East and West lakes.',
         'Bring crystals from the southern bank and rare fish from the lakes to awaken the Shrine.'
       ]
     });
-    this.flies.push({x:50,y:16},{x:48,y:13},{x:52,y:13});
+    this.flies.push({x:64,y:30},{x:62,y:27},{x:66,y:27});
 
     // Flanking Guardian Trees
-    add({kind:'ancient',x:42,y:14.5,still:'tree_ancient',scale:1,shadow:48,clear:3,col:[[0,0,18]]});
-    add({kind:'ancient',x:58,y:14.5,still:'tree_ancient',scale:1,shadow:48,clear:3,col:[[0,0,18]]});
-    add({kind:'ancient',x:16,y:20,still:'tree_ancient',shadow:44,clear:3,col:[[0,0,18]]});
-    add({kind:'ancient',x:84,y:20,still:'tree_ancient',shadow:44,clear:3,col:[[0,0,18]]});
+    add({kind:'ancient',x:56,y:28.5,still:'tree_ancient',scale:1,shadow:48,clear:3,col:[[0,0,18]]});
+    add({kind:'ancient',x:72,y:28.5,still:'tree_ancient',scale:1,shadow:48,clear:3,col:[[0,0,18]]});
+    add({kind:'ancient',x:30,y:34,still:'tree_ancient',shadow:44,clear:3,col:[[0,0,18]]});
+    add({kind:'ancient',x:98,y:34,still:'tree_ancient',shadow:44,clear:3,col:[[0,0,18]]});
 
     // Scenic Rock Clusters
     for(let i=0,n=0;i<260&&n<14;i++){
@@ -411,15 +459,15 @@ class WorldMap{
     }
 
     // Forest Deer Herds
-    const deerHomes=[[36,32],[64,32],[34,74],[66,74],[22,26],[78,26]];
+    const deerHomes=[[50,46],[78,46],[48,88],[80,88],[36,40],[92,40]];
     deerHomes.forEach(([hx,hy],n)=>{
       this.deer.push({x:hx,y:hy,hx,hy,species:'deer',hp:45,maxHp:45,dead:false,respawn:0,hitT:0,hpShowT:0,fleeT:0,state:'idle',timer:1+rng()*3,tx:hx,ty:hy,flip:false,id:n,rng:randGen(SEED+77+n)});
     });
 
     // Land fauna are spread evenly across four forest sectors; only boars are hostile.
     const landSectors=[
-      {x0:7,x1:37,y0:8,y1:36}, {x0:63,x1:93,y0:8,y1:36},
-      {x0:7,x1:37,y0:64,y1:93}, {x0:63,x1:93,y0:64,y1:93}
+      {x0:21,x1:51,y0:22,y1:50}, {x0:77,x1:107,y0:22,y1:50},
+      {x0:21,x1:51,y0:78,y1:107}, {x0:77,x1:107,y0:78,y1:107}
     ];
     let animalId=0;const faunaPlaced=[];
     const freeFaunaSpot=(x0,x1,y0,y1,minD)=>{
@@ -456,13 +504,16 @@ class WorldMap{
     landSectors.forEach((_,i)=>addLandAnimal('fox',i,1));
     landSectors.forEach((_,i)=>addLandAnimal('chicken',i,2));
     // Two hens live inside the animal pen next to the farm.
-    this.animals.push(mkAnimal({x:36.5,y:55},'chicken',false),mkAnimal({x:37.8,y:55.6},'chicken',false));
+    this.animals.push(
+      {...mkAnimal({x:50.5,y:69.0},'chicken',false),pen:true},
+      {...mkAnimal({x:51.8,y:69.6},'chicken',false),pen:true}
+    );
 
     // Fish spawn only on water tiles, balanced between the west and east lakes.
     const fishKinds=['fish_green','fish_blue','fish_silver','fish_gold','aquatic_01','aquatic_02'];
     let fishId=0;
     for(let lake=0;lake<2;lake++){
-      const cx=lake===0?21:79,cy=50;
+      const cx=lake===0?35:93,cy=64;
       let made=0,tries=0;
       while(made<10&&tries++<1200){
         const a=rng()*Math.PI*2,rad=Math.sqrt(rng())*7.7;
@@ -488,8 +539,8 @@ class WorldMap{
 
     // Reset NPC patrol starting points cleanly
     Object.assign(this.npc,{x:this.npc.homeX,y:this.npc.homeY,face:'down',walk:0,talking:false,state:'idle',timer:2.2,tx:this.npc.homeX,ty:this.npc.homeY,stuck:0});
-    Object.assign(this.femaleNpc,{x:45.2,y:47.2,face:'left',walk:0,running:false,talkTimer:0,wpIdx:0,waitTimer:2.5});
-    Object.assign(this.maleNpc,{x:48.2,y:44.0,face:'down',walk:0,running:false,talkTimer:0,wpIdx:0,waitTimer:2.8});
+    Object.assign(this.femaleNpc,{x:59.2,y:61.2,face:'left',walk:0,running:false,talkTimer:0,wpIdx:0,waitTimer:2.5});
+    Object.assign(this.maleNpc,{x:62.2,y:58.0,face:'down',walk:0,running:false,talkTimer:0,wpIdx:0,waitTimer:2.8});
 
     this.groundLayer.fill(0);this.elevationLayer.fill(0);this.bridgeLayer.fill(0);this.biomeLayer.fill(0);
     const CODE={grass:0,grass2:1,dirt:2,stone:3,water:4,sand:5,straw:6,gravel:7,mud:8};
@@ -520,7 +571,7 @@ class WorldMap{
           const rock=vnoise(x,y,7,13),loose=vnoise(x,y,4,27);
           if(rock>.39)type=loose>.55?'gravel':'stone';
           else if(loose>.82)type='dirt';
-          const soilBand=Math.hypot((x-24)*.9,y-80);
+          const soilBand=Math.hypot((x-38)*.9,y-94);
           if(soilBand>4.5&&soilBand<7.5&&vnoise(x,y,3,55)>.56)type='dirt';
         }else if(highlandsEast){
           const rock=vnoise(x,y,8,14),loose=vnoise(x,y,5,28);
@@ -533,13 +584,13 @@ class WorldMap{
         else if(inSouthQuarry&&vnoise(x,y,10,2)>0.6)type='stone';
 
         const inPlaza=x>=PLAZA.x0&&x<=PLAZA.x1&&y>=PLAZA.y0&&y<=PLAZA.y1;
-        const onNorthRoad=Math.abs(x-50)<=1&&y>=17&&y<=45;
-        const onSouthRoad=Math.abs(x-50)<=1&&y>=55&&y<=86;
-        const onEastWestRoad=Math.abs(y-50)<=1&&x>=26&&x<=74;
-        const onBrookRoad=Math.abs(y-33)<=1&&x>=69&&x<=79;
-        const onShrineCourt=Math.hypot(x-50,y-15)<=6.2;
+        const onNorthRoad=Math.abs(x-64)<=1&&y>=31&&y<=59;
+        const onSouthRoad=Math.abs(x-64)<=1&&y>=69&&y<=100;
+        const onEastWestRoad=Math.abs(y-64)<=1&&x>=40&&x<=88;
+        const onBrookRoad=Math.abs(y-47)<=1&&x>=83&&x<=93;
+        const onShrineCourt=Math.hypot(x-64,y-29)<=6.2;
         // Short dirt trails from each cottage to the nearest main road (rows y=44 / y=55).
-        const onHouseTrail=(y===44&&((x>=41&&x<=49)||(x>=51&&x<=59)))||(y===55&&((x>=41&&x<=49)||(x>=51&&x<=59)));
+        const onHouseTrail=(y===58&&((x>=55&&x<=63)||(x>=65&&x<=73)))||(y===69&&((x>=55&&x<=63)||(x>=65&&x<=73)));
         const inFarmYard=x>=FARM.x0&&x<=FARM.x1&&y>=FARM.y0&&y<=FARM.y1;
 
         let pathKind=null;
@@ -563,17 +614,17 @@ class WorldMap{
         if(x>=SHRINE_PLATEAU.x0&&x<=SHRINE_PLATEAU.x1&&y>=SHRINE_PLATEAU.y0&&y<=SHRINE_PLATEAU.y1){
           this.elevationLayer[y*MAP+x]=SHRINE_PLATEAU.level;
         }else if(quarryWest||highlandsEast){
-          const cx=quarryWest?24:78,cy=quarryWest?80:81;
+          const cx=quarryWest?38:92,cy=quarryWest?94:95;
           const d=Math.hypot((x-cx)*.9,y-cy);
           const rough=vnoise(x,y,8,quarryWest?31:32);
           const rim=vnoise(x,y,5,quarryWest?41:42);
           const summit=4.4+(rim-.5)*1.4,foothill=8.1+(rim-.5)*2.2;
           this.elevationLayer[y*MAP+x]=d<summit&&rough>.3?2:d<foothill&&rough>.34?1:0;
         }else if(forestWest){
-          const d=Math.hypot((x-21)*.92,y-22),rough=vnoise(x,y,5,51);
+          const d=Math.hypot((x-35)*.92,y-36),rough=vnoise(x,y,5,51);
           if(d<6.4&&rough>.42)this.elevationLayer[y*MAP+x]=1;
         }else if(meadowEast){
-          const d=Math.hypot((x-80)*.92,y-22),rough=vnoise(x,y,6,52);
+          const d=Math.hypot((x-94)*.92,y-36),rough=vnoise(x,y,6,52);
           if(d<7.2&&rough>.48)this.elevationLayer[y*MAP+x]=1;
         }else if(type==='sand'&&nearWaterRing(x,y)&&vnoise(x,y,3,53)>.66){
           this.elevationLayer[y*MAP+x]=1;
@@ -647,42 +698,42 @@ class WorldMap{
     const oreTypes=['stone','coal','copper','iron','gold'];
     const mkRock=(p,i)=>this.resources.push({...p,kind:'rock',mineral:oreTypes[i%oreTypes.length],charges:3,max:3,respawn:0,action:2,collider:8});
     // Misty Pinewood and Sunflower Meadow use their matching measured tree sheets.
-    cluster([8,38,10,36],4,18,1.8,4.4,3.0,mkPineTree);
-    cluster([62,92,10,38],4,18,1.8,4.4,3.0,mkMeadowTree);
+    cluster([22,52,24,50],4,18,1.8,4.4,3.0,mkPineTree);
+    cluster([76,106,24,52],4,18,1.8,4.4,3.0,mkMeadowTree);
     // South quarries: rocks in outcrop clusters
-    cluster([10,40,71,90],3,12,1.6,3.6,3.0,mkRock);
-    cluster([60,90,71,90],3,12,1.6,3.6,3.0,mkRock);
+    cluster([24,54,85,104],3,12,1.6,3.6,3.0,mkRock);
+    cluster([74,104,85,104],3,12,1.6,3.6,3.0,mkRock);
     // Berry bushes: small thickets of 3
-    cluster([12,88,14,84],8,24,1.3,2.6,2.0,(p)=>this.resources.push({...p,kind:'bush',charges:2,max:2,respawn:0,action:1,collider:0}));
+    cluster([26,102,28,98],8,24,1.3,2.6,2.0,(p)=>this.resources.push({...p,kind:'bush',charges:2,max:2,respawn:0,action:1,collider:0}));
 
     // Region-specific resource pockets use existing renderable resource types.
-    cluster([9,35,10,35],3,12,2.0,4.8,3.2,mkPineTree);
-    cluster([65,91,10,35],3,10,1.8,4.0,2.8,mkMeadowTree);
-    cluster([66,90,12,34],3,9,1.2,2.5,1.9,(p)=>this.resources.push({...p,kind:'bush',charges:2,max:2,respawn:0,action:1,collider:0}));
-    cluster([10,38,72,90],3,14,1.5,3.8,2.8,mkRock);
-    const highlandCrystals=[[67,73],[73,81],[82,74],[88,85],[77,89],[65,87]];
+    cluster([23,49,24,49],3,12,2.0,4.8,3.2,mkPineTree);
+    cluster([79,105,24,49],3,10,1.8,4.0,2.8,mkMeadowTree);
+    cluster([80,104,26,48],3,9,1.2,2.5,1.9,(p)=>this.resources.push({...p,kind:'bush',charges:2,max:2,respawn:0,action:1,collider:0}));
+    cluster([24,52,86,104],3,14,1.5,3.8,2.8,mkRock);
+    const highlandCrystals=[[81,87],[87,95],[96,88],[102,99],[91,103],[79,101]];
     for(const [x,y] of highlandCrystals){
       if(!reservedAt(x,y)&&this.resources.every(r=>Math.hypot(r.x-x,r.y-y)>1.5))
         this.resources.push({x,y,kind:'crystal',charges:3,max:3,respawn:0,action:3,collider:8});
     }
     // Perimeter scenic trees hug the outer border of the map instead of sprinkling the playable area
-    cluster([4,96,5,16],3,8,1.8,4.2,3.2,(p,i)=>this.decor.push({...p,kind:'tree',variant:i%3}));
-    cluster([4,96,84,95],3,8,1.8,4.2,3.2,(p,i)=>this.decor.push({...p,kind:'tree',variant:(i+1)%3}));
-    cluster([4,14,16,84],3,7,1.8,4.2,3.2,(p,i)=>this.decor.push({...p,kind:'tree',variant:(i+2)%3}));
-    cluster([86,96,16,84],3,7,1.8,4.2,3.2,(p,i)=>this.decor.push({...p,kind:'tree',variant:i%3}));
+    cluster([18,110,19,30],3,8,1.8,4.2,3.2,(p,i)=>this.decor.push({...p,kind:'tree',variant:i%3}));
+    cluster([18,110,98,109],3,8,1.8,4.2,3.2,(p,i)=>this.decor.push({...p,kind:'tree',variant:(i+1)%3}));
+    cluster([18,28,30,98],3,7,1.8,4.2,3.2,(p,i)=>this.decor.push({...p,kind:'tree',variant:(i+2)%3}));
+    cluster([100,110,30,98],3,7,1.8,4.2,3.2,(p,i)=>this.decor.push({...p,kind:'tree',variant:i%3}));
 
     // World flora from plant_and_shrub_variants_sheet.webp (measured static crops).
     const floraTypes=['flora_fern_small','flora_fern_large','flora_yellow_flower','flora_purple_flower','flora_wildflowers','flora_mushroom_red','flora_mushroom_brown','flora_mushroom_glow'];
     for(let i=0;i<72;i++){
-      const p=freeInZone(6,94,7,94,1.7);
+      const p=freeInZone(20,108,21,108,1.7);
       if(p)this.decor.push({...p,kind:'flora',flora:floraTypes[i%floraTypes.length],scale:i%9===0?1.05:1,flip:(i&1)===1});
     }
 
     const themedFlora=[
-      {box:[8,36,9,36],types:['flora_fern_large','flora_mushroom_glow','flora_mushroom_brown'],count:22},
-      {box:[64,92,9,36],types:['flora_yellow_flower','flora_wildflowers','flora_purple_flower'],count:30},
-      {box:[9,39,69,92],types:['flora_mushroom_brown','flora_fern_small'],count:16},
-      {box:[61,91,69,92],types:['flora_mushroom_glow','flora_purple_flower'],count:18}
+      {box:[22,50,23,50],types:['flora_fern_large','flora_mushroom_glow','flora_mushroom_brown'],count:22},
+      {box:[78,106,23,50],types:['flora_yellow_flower','flora_wildflowers','flora_purple_flower'],count:30},
+      {box:[23,53,83,106],types:['flora_mushroom_brown','flora_fern_small'],count:16},
+      {box:[75,105,83,106],types:['flora_mushroom_glow','flora_purple_flower'],count:18}
     ];
     for(const theme of themedFlora){
       for(let i=0;i<theme.count;i++){
@@ -693,8 +744,8 @@ class WorldMap{
 
     // Crystal Ore Veins (South Crystal Bank & Northern Foothills)
     const crystalSpots=[
-      [43,72],[57,72],[47,77],[53,79],[37,75],[63,75],
-      [39,22],[61,22],[33,18],[67,18]
+      [57,86],[71,86],[61,91],[67,93],[51,89],[77,89],
+      [53,36],[75,36],[47,32],[81,32]
     ];
     for(const [tx,ty] of crystalSpots){
       if(!reservedAt(tx,ty)){
@@ -744,6 +795,12 @@ class WorldMap{
       n.walk=0;
       return;
     }
+    if(!this.canTraverse(n.x,n.y,nx,ny,n)){
+      n.waitTimer=.35;
+      n.walk=0;
+      n.wpIdx=(n.wpIdx+1)%n.waypoints.length;
+      return;
+    }
     n.x=nx;n.y=ny;
     n.walk+=dt;
 
@@ -785,6 +842,9 @@ class WorldMap{
     if(this.blockedAt(nx,ny,n)||distIso({x:nx,y:ny},player)<24){
       n.walk=0;n.stuck+=dt;if(n.stuck>1.6){n.state='idle';n.timer=1.5;}return;
     }
+    if(!this.canTraverse(n.x,n.y,nx,ny,n)){
+      n.walk=0;n.stuck+=dt;if(n.stuck>1.6){n.state='idle';n.timer=1.5;}return;
+    }
     n.stuck=0;n.x=nx;n.y=ny;n.walk+=dt;faceToward(n.tx,n.ty);
   }
 
@@ -810,7 +870,8 @@ class WorldMap{
   damageTarget(t,dmg,fromX,fromY){
     t.hp=Math.max(0,t.hp-dmg);t.hitT=.24;t.hpShowT=3;
     const dx=t.x-fromX,dy=t.y-fromY,l=Math.max(.001,Math.hypot(dx,dy)),nx=t.x+dx/l*.4,ny=t.y+dy/l*.4;
-    if(!this.blockedAt(nx,ny)){t.x=nx;t.y=ny;}
+    const penSafe=!t.pen||(nx>=49&&nx<=53&&ny>=67&&ny<=71&&!inWater(nx,ny));
+    if(penSafe&&!this.blockedAt(nx,ny)){t.x=nx;t.y=ny;}
     if(t.species==='boar')t.aggroT=8;else t.fleeT=2.5;
     if(t.hp<=0){t.dead=true;t.respawn=45;return true;}
     return false;
@@ -879,10 +940,11 @@ class WorldMap{
         a.flip=a.vx<0;
       }else{
         // Peaceful wildlife state machine: idle -> look -> walk; close approach -> run away.
+        const penClear=(tx,ty)=>!a.pen||(tx>=49&&tx<=53&&ty>=67&&ty<=71&&!inWater(tx,ty));
         const pdx=a.x-player.x,pdy=a.y-player.y,near=(Math.abs(pdx)<=2.5&&Math.abs(pdy)<=2.5)||a.fleeT>0;
         if(near){
           const l=Math.max(.001,Math.hypot(pdx,pdy)),nx=a.x+pdx/l*1.05*dt,ny=a.y+pdy/l*1.05*dt;
-          if(!this.blockedAt(nx,ny)){a.x=nx;a.y=ny;a.flip=(pdx-pdy)<0;}
+          if(penClear(nx,ny)&&!this.blockedAt(nx,ny)){a.x=nx;a.y=ny;a.flip=(pdx-pdy)<0;}
           a.state='run';a.timer=.65;
         }else if(a.state==='run'){
           a.state='idle';a.timer=1.2+a.rng()*1.2;
@@ -891,12 +953,17 @@ class WorldMap{
         }else if(a.state==='look'){
           if(a.timer<=0){
             if(a.rng()<.28){a.state='idle';a.timer=1.5+a.rng()*2.5;}
-            else{const r=a.rng,ang=r()*Math.PI*2,rad=.6+r()*2.2;a.tx=a.homeX+Math.cos(ang)*rad;a.ty=a.homeY+Math.sin(ang)*rad;a.timer=2.5+r()*3.5;a.state='walk';}
+            else{
+              const r=a.rng,ang=r()*Math.PI*2,rad=.6+r()*2.2;
+              let tx=a.homeX+Math.cos(ang)*rad,ty=a.homeY+Math.sin(ang)*rad;
+              if(a.pen){tx=Math.max(49.5,Math.min(52.5,tx));ty=Math.max(67.5,Math.min(70.5,ty));}
+              a.tx=tx;a.ty=ty;a.timer=2.5+r()*3.5;a.state='walk';
+            }
           }
         }else if(a.state==='walk'){
           const dx=a.tx-a.x,dy=a.ty-a.y,l=Math.hypot(dx,dy);
           if(l<.12||a.timer<=0){a.state='idle';a.timer=1.5+a.rng()*3;}
-          else{const nx=a.x+dx/l*.48*dt,ny=a.y+dy/l*.48*dt;if(!this.blockedAt(nx,ny)){a.x=nx;a.y=ny;a.flip=(dx-dy)<0;}}
+          else{const nx=a.x+dx/l*.48*dt,ny=a.y+dy/l*.48*dt;if(penClear(nx,ny)&&!this.blockedAt(nx,ny)){a.x=nx;a.y=ny;a.flip=(dx-dy)<0;}}
         }
       }
     }
@@ -933,5 +1000,5 @@ class WorldMap{
 
 PW.worldMap=new WorldMap();
 PW.worldMap.LAYOUT={PLAZA,CAMPFIRE,FARM,SHRINE_PLATEAU,MOSS_PATROL,REGIONS};
-PW.mapUtils={MAP,SEED,SPAWN,BRIDGES,REGIONS,hash,randGen,iso,distIso,isLakeOrRiver,onBridge,nearBridgeApproach,inWater,reservedAt};
+PW.mapUtils={MAP,SEED,SPAWN,BRIDGES,REGIONS,hash,randGen,iso,distIso,isLakeOrRiver,onBridge,nearBridgeApproach,inWater,reservedAt,migrateLegacyPosition};
 })();

@@ -14,7 +14,7 @@ const C={
 
 // Pull Map Constants & Helpers from js/worldmap.js
 const MAP=WM.MAP,SEED=WM.SEED,SPAWN=WM.SPAWN,BRIDGES=WM.BRIDGES;
-const {hash,iso,distIso,inWater,onBridge}=MU;
+const {hash,iso,distIso,inWater,onBridge,migrateLegacyPosition}=MU;
 const npc=WM.npc,anglerNpc=WM.anglerNpc,femaleNpc=WM.femaleNpc,maleNpc=WM.maleNpc;
 
 const AU=window.PW&&window.PW.audio||{sfx(){},unlock(){},water(){},configure(){},stats:{sfx:{}}};
@@ -130,7 +130,7 @@ const BRIDGE_ASSETS={
   deck:{'003':'building_parts_003','004':'building_parts_004'},
   rail:'fence'
 };
-const WATER_NEIGHBORS=[[-1,0,1],[0,-1,2],[1,0,4],[0,1,8]]; // Bits follow the sprite's upper-left, upper-right, lower-right, lower-left edges.
+const WATER_NEIGHBORS=[[0,-1,1],[1,0,2],[0,1,4],[-1,0,8]]; // Logical N/E/S/W; catalog-compatible bit mask 1/2/4/8.
 const TERRAIN_SPRITE_SCALE=0.62;
 function neighborMask(t,predicate){
   let mask=0;
@@ -140,6 +140,15 @@ function neighborMask(t,predicate){
     if(predicate(WM.tileGrid[ny*MAP+nx]))mask|=bit;
   }
   return mask;
+}
+// Convert the catalog-compatible N/E/S/W mask to legacy shoreline-table keys.
+function legacyShoreMask(mask){
+  let legacy=0;
+  if(mask&1)legacy|=2; // north -> north
+  if(mask&2)legacy|=4; // east -> east
+  if(mask&4)legacy|=8; // south -> south
+  if(mask&8)legacy|=1; // west -> west
+  return legacy;
 }
 function pathConnectionMask(t){
   let mask=0;
@@ -199,7 +208,7 @@ function waterVariant(t){
     return nx>=0&&ny>=0&&nx<MAP&&ny<MAP&&WM.tileGrid[ny*MAP+nx].type==='sand';
   });
   if(depth===1){
-    const shore=(sandBank?SAND_SHORE_TILES:GRASS_SHORE_TILES)[mask];
+    const shore=(sandBank?SAND_SHORE_TILES:GRASS_SHORE_TILES)[legacyShoreMask(mask)];
     if(shore)return shore[variant%shore.length];
     if(detail%13===0)return WATER_FEATURES.shallows[variant%WATER_FEATURES.shallows.length];
     if(!sandBank&&detail%17===0&&(mask===6||mask===9||mask===12||mask===14)){
@@ -301,34 +310,27 @@ function drawGround(){
   }
 }
 
-function drawElevationWalls(){
-  const b=getVisibleBounds(2),E=WM.elevationLayer;
+function elevationWallItem(x,y,side){
+  const E=WM.elevationLayer,h=E[y*MAP+x];
+  if(!h||cliffVariant(WM.tileGrid[y*MAP+x]))return null;
+  const nx=x+side.dx,ny=y+side.dy;
+  if(nx>=MAP||ny>=MAP)return null;
+  const drop=(h-E[ny*MAP+nx])*ELEV_PX;
+  return drop>0?{x,y,side,h,drop}:null;
+}
+function drawElevationWall(o){
   const baseDx=Math.round(W/2-cam.x),baseDy=Math.round(H/2-cam.y+12);
-  for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++){
-    const h=E[y*MAP+x];
-    if(!h)continue;
-    if(cliffVariant(WM.tileGrid[y*MAP+x]))continue;
-    const p=iso(x,y);p.x+=baseDx;p.y+=baseDy;
-    const topY=p.y-h*ELEV_PX;
-    const sides=[
-      {dx:1,dy:0,edge:[[32,0],[0,16]],shade:'#66513d'},
-      {dx:0,dy:1,edge:[[0,16],[-32,0]],shade:'#806044'}
-    ];
-    for(const side of sides){
-      const nx=x+side.dx,ny=y+side.dy;
-      if(nx>=MAP||ny>=MAP)continue;
-      const lower=E[ny*MAP+nx],drop=(h-lower)*ELEV_PX;
-      if(drop<=0)continue;
-      const ax=p.x+side.edge[0][0],ay=topY+side.edge[0][1];
-      const bx=p.x+side.edge[1][0],by=topY+side.edge[1][1];
-      ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.lineTo(bx,by+drop);ctx.lineTo(ax,ay+drop);
-      ctx.closePath();ctx.fillStyle=side.shade;ctx.fill();
-      ctx.strokeStyle='rgba(26,28,44,.68)';ctx.lineWidth=1;ctx.stroke();
-      if(drop>3){
-        ctx.strokeStyle='rgba(220,190,145,.24)';ctx.lineWidth=1;
-        ctx.beginPath();ctx.moveTo(ax,ay+Math.min(3,drop));ctx.lineTo(bx,by+Math.min(3,drop));ctx.stroke();
-      }
-    }
+  const p=iso(o.x,o.y);p.x+=baseDx;p.y+=baseDy;
+  const topY=p.y-o.h*ELEV_PX;
+  const edge=o.side.edge;
+  const ax=p.x+edge[0][0],ay=topY+edge[0][1];
+  const bx=p.x+edge[1][0],by=topY+edge[1][1];
+  ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.lineTo(bx,by+o.drop);ctx.lineTo(ax,ay+o.drop);
+  ctx.closePath();ctx.fillStyle=o.side.shade;ctx.fill();
+  ctx.strokeStyle='rgba(26,28,44,.68)';ctx.lineWidth=1;ctx.stroke();
+  if(o.drop>3){
+    ctx.strokeStyle='rgba(220,190,145,.24)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(ax,ay+Math.min(3,o.drop));ctx.lineTo(bx,by+Math.min(3,o.drop));ctx.stroke();
   }
 }
 
@@ -826,7 +828,6 @@ function draw(){
       }
     }
 
-    drawElevationWalls();
     drawWater();
     if(fishSys&&fishSys.shadows)fishSys.shadows.drawAll(ctx,elapsed);
     drawBridges();
@@ -839,6 +840,17 @@ function draw(){
     for(let i=0;i<WM.decor.length;i++){const o=WM.decor[i];if(onScreen(o.x,o.y))renderQueue.push({d:o.x+o.y,t:0,o});}
     for(let i=0;i<WM.resources.length;i++){const o=WM.resources[i];if(onScreen(o.x,o.y))renderQueue.push({d:o.x+o.y,t:1,o});}
     for(let i=0;i<WM.structs.length;i++){const s=WM.structs[i];if(onScreen(s.x,s.y))renderQueue.push({d:s.x+s.y+(s.bias||0),t:2,o:s});}
+    const wallSides=[
+      {dx:1,dy:0,edge:[[32,0],[0,16]],shade:'#66513d'},
+      {dx:0,dy:1,edge:[[0,16],[-32,0]],shade:'#806044'}
+    ];
+    const b=getVisibleBounds(2);
+    for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++){
+      for(const side of wallSides){
+        const wall=elevationWallItem(x,y,side);
+        if(wall)renderQueue.push({d:x+y+(side.dx+side.dy)*.5+.01,t:12,o:{...wall,side}});
+      }
+    }
     for(let i=0;i<WM.deer.length;i++){const d=WM.deer[i];if(onScreen(d.x,d.y))renderQueue.push({d:d.x+d.y,t:3,o:d,animalType:'deer'});}
     for(let i=0;i<WM.animals.length;i++){const a=WM.animals[i];if(onScreen(a.x,a.y))renderQueue.push({d:a.x+a.y,t:3,o:a,animalType:'fauna'});}
     if(PW.bots){
@@ -885,6 +897,7 @@ function draw(){
         case 9:drawFemaleNpc();break;
         case 10:drawMaleNpc();break;
         case 11:drawBridgeNearRail(o);break;
+        case 12:drawElevationWall(o);break;
       }
     }
 
@@ -1206,9 +1219,10 @@ function simulate(dt){
       const maxCoord=(PW.dungeon&&PW.dungeon.active)?PW.dungeon.DUNGEON_SIZE-1.5:MAP-1.7;
       nx=Math.max(0.7,Math.min(maxCoord,nx));ny=Math.max(0.7,Math.min(maxCoord,ny));
       const isCol=(px,py)=>(PW.dungeon&&PW.dungeon.active)?PW.dungeon.DungeonManager.blockedAt(px,py):WM.blockedAt(px,py);
-      if(isCol(nx,ny)){
-        if(!isCol(nx,player.y))ny=player.y;
-        else if(!isCol(player.x,ny))nx=player.x;
+      const canTraverse=(PW.dungeon&&PW.dungeon.active)?()=>true:(tx,ty)=>WM.canTraverse(player.x,player.y,tx,ty);
+      if(isCol(nx,ny)||!canTraverse(nx,ny)){
+        if(!isCol(nx,player.y)&&canTraverse(nx,player.y))ny=player.y;
+        else if(!isCol(player.x,ny)&&canTraverse(player.x,ny))nx=player.x;
         else{nx=player.x;ny=player.y;}
       }
       player.x=nx;player.y=ny;player.walk+=dt;
@@ -1784,7 +1798,7 @@ let lastTap=0;
 canvas.addEventListener('pointerdown',e=>{if(!isCoarse)return;const now=Date.now();if(now-lastTap<280)interact();lastTap=now;});
 
 // 10. PROFILE, BACKWARD-COMPATIBLE SAVE/LOAD & AUTOSAVE
-const SAVE_FORMAT='pixel-world-save',SAVE_VERSION=5,MIN_VERSION=2,AUTOSAVE_KEY='pixelworld.autosave',SETTINGS_KEY='pixelworld.settings';
+const SAVE_FORMAT='pixel-world-save',SAVE_VERSION=6,MIN_VERSION=2,AUTOSAVE_KEY='pixelworld.autosave',SETTINGS_KEY='pixelworld.settings';
 const ITEM_IDS=['wood','stone','berries','farm_crop','crystal','fishing_rod','crystal_pick','lantern','dungeon_core','ancient_coin',...FISH_TABLE.map(f=>f.id)];
 const RESPAWN={tree:30,rock:40,bush:20,crystal:60};
 const SHIRTS=[{name:'Blue',main:C.cloth,dark:C.clothDark},{name:'Green',main:C.grass,dark:C.grassDark},{name:'Gray',main:C.stone,dark:C.stoneDark},{name:'Sand',main:C.dirt,dark:C.dirtDark}];
@@ -1840,7 +1854,7 @@ function sanitize(d){
   const inventory={};for(const id of ITEM_IDS){const n=clampInt(d.inventory&&d.inventory[id],0,MAX_STACK,0);if(n>0)inventory[id]=n;}
   const gathered={};for(const id of ['wood','stone','berries','crystal'])gathered[id]=clampInt(g[id],0,1e9,0);
   let res=null;
-  if(w.seed===SEED&&w.mapSize===MAP&&Array.isArray(w.resources)&&w.resources.length>=1&&w.resources.length<=WM.resources.length){
+  if(w.seed===SEED&&Array.isArray(w.resources)&&w.resources.length>=1&&w.resources.length<=WM.resources.length){
     res=[];
     for(let i=0;i<w.resources.length;i++){
       const s=w.resources[i],b=WM.resources[i];if(!s||s.kind!==b.kind){res=null;break;}
@@ -1849,9 +1863,13 @@ function sanitize(d){
       res.push({charges,respawn:charges===0?respawn:0});
     }
   }
-  const isLegacyMap=!w.mapSize||w.mapSize<MAP;
-  const px=isLegacyMap?SPAWN.x:clampNum(p.x,.7,MAP-1.7,SPAWN.x);
-  const py=isLegacyMap?SPAWN.y:clampNum(p.y,.7,MAP-1.7,SPAWN.y);
+  const oldMapSize=Number.isInteger(w.mapSize)&&w.mapSize>=2?w.mapSize:100;
+  const isLegacyMap=oldMapSize!==MAP;
+  const migrated=isLegacyMap&&typeof migrateLegacyPosition==='function'
+    ?migrateLegacyPosition(p.x,p.y,oldMapSize)
+    :{x:clampNum(p.x,.7,MAP-1.7,SPAWN.x),y:clampNum(p.y,.7,MAP-1.7,SPAWN.y)};
+  const px=clampNum(migrated.x,.7,MAP-1.7,SPAWN.x);
+  const py=clampNum(migrated.y,.7,MAP-1.7,SPAWN.y);
   const hb=Array.isArray(d.hotbar)&&d.hotbar.length===8?d.hotbar.map(x=>ITEM_IDS.includes(x)?x:null):['fishing_rod','berries',null,null,null,null,null,null];
 
   return{
@@ -1898,7 +1916,11 @@ function applySave(c){
   }
   const away=Math.min(MAX_OFFLINE,Math.max(0,(Date.now()-c.savedAt)/1000));let regrown=0;
   for(const r of WM.resources)if(r.charges===0){r.respawn-=away;if(r.respawn<=0){r.charges=r.max;r.respawn=0;regrown++;}}
-  let x=c.player.x,y=c.player.y;if(WM.blockedAt(x,y)){x=SPAWN.x;y=SPAWN.y;}
+  let x=c.player.x,y=c.player.y;
+  if(WM.blockedAt(x,y)){
+    const safe=WM.safePointNear(x,y);
+    x=safe.x;y=safe.y;
+  }
   player.x=x;player.y=y;player.face=c.player.face;player.sideDir=c.player.face==='left'?'left':'right';player.walk=0;player.action=null;player.attackAnim=null;player.dialogue=false;player.target=null;
   cancelFishing(null);
   $('dialogue').style.display='none';closeCraft0();bagOpen=false;questOpen=false;botsOpen=false;fishRevOpen=false;

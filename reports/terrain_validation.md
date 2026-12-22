@@ -9,7 +9,7 @@
 
 ## World and runtime
 
-- World size and seed are unchanged at 100×100 and 1337. The map uses grass, dark grass, straw, dirt, sand, stone, mud, gravel, and water terrain.
+- World size is 128×128 with the deterministic seed 1337. The central village is centered at 64×64, and the map uses grass, dark grass, straw, dirt, sand, stone, mud, gravel, lake/river/waterfall, and sea terrain.
 - Water network: 816 connected cells, including 568 lake, 234 river, and 14 waterfall cells; all four bridge footprints remain walkable while adjacent water remains blocked.
 - 178 environmental decorations and 133 resource objects are generated. Misty Pinewood resource trees are predominantly conifers (20/28 on the fixed seed); Sunflower Meadow uses broadleaf and deciduous variants.
 - Fishing and water collision use the same generated water grid. Tests cover spawn/plaza/farm access, bridge traversal, deterministic generation, and water connectivity.
@@ -35,3 +35,4 @@ Additional bridge asset preview: `bridge-assets-preview.png`.
 - Main roads and plaza surfaces carry separate `pathKind` metadata and connect deterministically to neighboring road/plaza/bridge cells.
 - Bridge 50,66 uses measured assembly `building_parts_002`; 30,50 and 69,50 use measured deck crops `003/004`; 74,33 uses assembly `001`. Rail sections on deck crops use measured `fence` art, while bridge assemblies remain complete measured assets.
 - Procedural bridge drawing remains only as a documented load failure fallback. It is no longer the primary deck or rail appearance.
+ - Pen animals are constrained to the 49..53 / 67..71 footprint during patrol, approach, flee, and combat knockback.

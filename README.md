@@ -47,7 +47,7 @@ Open `tools/sprite-auditor.html` in a browser to audit all source sprite sheets 
 
 ## Terrain catalog and world map
 
-The deterministic 100x100 overworld has distinct village, woodland, meadow, lake, quarry, highland, sanctuary, and river regions. Lakes connect to the river network, including a short elevated cascade. Depth, shore selection, bridges, water collision, and fishing all use the same generated water grid.
+The deterministic 128x128 overworld has the central village, woodland, meadow, lake, quarry, highland, sanctuary, river, and eastern/southern sea regions. Lakes connect to the river network, including a short elevated cascade. Depth, shore selection, bridges, water collision, and fishing all use the same generated water grid.
 
 `reports/terrain_asset_catalog.json` inventories terrain, water, vegetation, bridge, structure, and environment sprites with measured source rectangles and alpha bounds. The renderer references all 90 ground-tile IDs and all 82 water-tile IDs from the terrain sheets; material variants are selected by biome and neighboring cells, while water variants use depth, shoreline masks, river flow, and waterfall placement. Existing bridge collision footprints and map coordinates are preserved.
 
