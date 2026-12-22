@@ -7,12 +7,13 @@ const PW=window.PW=window.PW||{};
 const MAP=128,SEED=1337;
 const TERRAIN_IDS=Object.freeze({grass:0,grass2:1,dirt:2,stone:3,water:4,sand:5,straw:6,gravel:7,mud:8});
 const PATH_KINDS=new Set(['mainRoad','farmSoil','bridge','villagePlaza','sanctuaryCourt']);
+const CONSTRUCTION=window.PW_CONSTRUCTION;
 const SPAWN={x:64,y:65};
 
 const BRIDGES=[
-  {x:64.0,y:80.0,hw:1.75,hh:3.1,dir:'ns',deckSprite:'building_parts_002'},
-  {x:44.2,y:64.0,hw:3.4,hh:1.65,dir:'ew',deckSprite:'building_parts_003'},
-  {x:83.8,y:64.0,hw:3.4,hh:1.65,dir:'ew',deckSprite:'building_parts_004'},
+  {x:64.0,y:80.0,hw:1.75,hh:3.1,dir:'ns',deckSprite:'building_parts_005'},
+  {x:44.2,y:64.0,hw:3.4,hh:1.65,dir:'ew',deckSprite:'building_parts_005'},
+  {x:83.8,y:64.0,hw:3.4,hh:1.65,dir:'ew',deckSprite:'building_parts_005'},
   {x:88.0,y:47.0,hw:3.0,hh:1.65,dir:'ew',deckSprite:'building_parts_001'}
 ];
 
@@ -269,6 +270,10 @@ class WorldMap{
   blockedAt(x,y,ignore){
     if(inWater(x,y))return true;
     const gx=Math.floor(x),gy=Math.floor(y);
+    for(const s of this.structs){
+      if(s===ignore||s.kind!=='building')continue;
+      if(gx>=s.footprint.minCol&&gx<=s.footprint.maxCol&&gy>=s.footprint.minRow&&gy<=s.footprint.maxRow)return true;
+    }
     if(gx>=0&&gy>=0&&gx<MAP&&gy<MAP&&this.colGrid&&this.resGrid){
       const idx=gy*MAP+gx;
       const statics=this.colGrid[idx];
@@ -355,7 +360,8 @@ class WorldMap{
     c.fillStyle='#c47d3b';
     for(const b of BRIDGES)c.fillRect(Math.floor(b.x-b.hw),Math.floor(b.y-b.hh),Math.ceil(b.hw*2),Math.ceil(b.hh*2));
     c.fillStyle='#e2e8f0';
-    for(const s of this.structs)if(s.kind==='house')c.fillRect(Math.round(s.x)-1,Math.round(s.y)-1,3,3);
+    for(const s of this.structs)if(s.kind==='building')c.fillRect(s.footprint.minCol,s.footprint.minRow,
+      s.footprint.maxCol-s.footprint.minCol+1,s.footprint.maxRow-s.footprint.minRow+1);
     c.fillStyle='#1f4d26';
     for(const o of this.resources)if(o.kind==='tree')c.fillRect(Math.round(o.x),Math.round(o.y),1,1);
     this.minimapCache=cv;
@@ -399,21 +405,39 @@ class WorldMap{
       return s;
     };
 
-    // 4 Organized Village Cottages surrounding the Central Plaza
-    add({kind:'house',x:55.5,y:55.5,still:'house_variants_002',bias:.9,shadow:54,clear:3.8,col:grid(3,19)});
-    add({kind:'house',x:72.5,y:55.5,still:'house_variants_005',bias:.9,shadow:54,clear:3.8,col:grid(3,19)});
-    add({kind:'house',x:55.5,y:71.5,still:'house_variants_008',bias:.9,shadow:54,clear:3.8,col:grid(3,19)});
-    add({kind:'house',x:72.5,y:71.5,still:'house_variants_015',bias:.9,shadow:54,clear:4.2,col:grid(3,19)});
+    // House front cells are the measured front-most footprint cells; entry paths meet the north/south roads.
+    const addBuilding=(id,fc,fr)=>{
+      const meta=CONSTRUCTION.entries[id],{cols,rows}=meta.footprint,door=meta.door;
+      const entrance=door?(door.face==='R'?{x:fc+1,y:fr-door.index_from_front}:{x:fc-door.index_from_front,y:fr+1}):null;
+      add({
+        kind:'building',buildingId:id,frontCell:{col:fc,row:fr},
+        footprint:{minCol:fc-cols+1,maxCol:fc,minRow:fr-rows+1,maxRow:fr},
+        entrance,x:fc,y:fr,clear:Math.max(cols,rows)+1,col:[]
+      });
+    };
+    addBuilding('H01',58,58);
+    addBuilding('H02',70,58);
+    addBuilding('H03',58,72);
+    addBuilding('H04',70,72);
 
-    // Fences: straight runs around clear enclosures (farm, animal pen, cottage yards) with wide walk-through gaps.
-    // Sprite 'fence' runs along the world Y axis; flipping it makes a run along the X axis.
+    // Measured two-cell fence pieces follow isometric grid edges; gaps stay open for existing traversal.
     const fenceLine=(x0,y0,x1,y1,gaps=[])=>{
-      const alongX=Math.abs(x1-x0)>=Math.abs(y1-y0),len=alongX?x1-x0:y1-y0,n=Math.max(1,Math.round(Math.abs(len)));
-      for(let i=0;i<n;i++){
-        const t=(i+.5)/n,x=x0+(x1-x0)*t,y=y0+(y1-y0)*t,c=alongX?x:y;
-        if(gaps.some(g=>c>=g[0]&&c<=g[1]))continue;
-        const o=.3;
-        add({kind:'fence',x,y,still:'fence',clear:.6,flip:alongX,col:alongX?[[-o,0,11],[o,0,11]]:[[0,-o,11],[0,o,11]]});
+      const alongX=Math.abs(x1-x0)>=Math.abs(y1-y0),start=alongX?Math.min(x0,x1):Math.min(y0,y1);
+      const end=alongX?Math.max(x0,x1):Math.max(y0,y1),fixed=Math.round(alongX?y0:x0);
+      const orientation=alongX?'backslash':'slash';
+      for(let offset=0;offset+2<=end-start;offset+=2){
+        const segmentStart=start+offset,mid=segmentStart+1;
+        const gate=gaps.some(([lo,hi])=>mid>=lo&&mid<=hi);
+        const i=alongX?Math.round(segmentStart):fixed,j=alongX?fixed:Math.round(segmentStart+2);
+        const x=alongX?i+1:i,y=alongX?j:j-1;
+        const depthBounds=orientation==='slash'
+          ?{minCol:i-.5,maxCol:i-.5,minRow:j-2,maxRow:j-1}
+          :{minCol:i,maxCol:i+1,minRow:j-.5,maxRow:j-.5};
+        const collider=orientation==='slash'?[[0,-.5,11],[0,.5,11]]:[[-.5,0,11],[.5,0,11]];
+        add({
+          kind:gate?'fenceGate':'fenceSegment',fenceId:gate?'FW-07':'FW-01',orientation,
+          i,j,x,y,depthBounds,clear:.6,col:gate?[]:collider
+        });
       }
     };
     const fenceRect=(x0,y0,x1,y1,gaps={})=>{
@@ -427,7 +451,7 @@ class WorldMap{
     // Cottage yards: only the two outer sides are fenced, the plaza-facing sides stay open.
     fenceLine(51.5,52,51.5,59,[[54,56]]);fenceLine(51.5,52,59.5,52,[[55,57]]);
     fenceLine(76.5,52,76.5,59,[[54,56]]);fenceLine(68.5,52,76.5,52,[[71,73]]);
-    fenceLine(51.5,68,51.5,75,[]);fenceLine(51.5,75,59.5,75,[[55,57]]);
+    fenceLine(54.5,68,54.5,75,[]);fenceLine(51.5,75,59.5,75,[[55,57]]);
     fenceLine(76.5,68,76.5,75,[]);fenceLine(68.5,75,76.5,75,[[71,73]]);
 
     // Central Campfire Crafting Hub (animated campfire sheet)
@@ -591,8 +615,12 @@ class WorldMap{
         const onEastWestRoad=y===64&&x>=40&&x<=88;
         const onBrookRoad=y===47&&x>=83&&x<=93;
         const onShrineCourt=Math.hypot(x-64,y-29)<=6.2;
-        // Short dirt trails from each cottage to the nearest main road (rows y=44 / y=55).
-        const onHouseTrail=(y===58&&((x>=55&&x<=63)||(x>=65&&x<=73)))||(y===69&&((x>=55&&x<=63)||(x>=65&&x<=73)));
+        // Door-aligned trails route around measured footprints and join the north/south roads.
+        const onHouseTrail=(y===57&&x>=59&&x<=64)||(y===58&&x>=59&&x<=67)||
+          (y===53&&x>=64&&x<=71)||
+          (x===71&&(y===54||y===55))||(y===71&&x>=59&&x<=64)||
+          (y===69&&x>=59&&x<=66)||(y===73&&x>=64&&x<=68)||
+          (x===64&&(y===70||y===72));
         const inFarmYard=x>=FARM.x0&&x<=FARM.x1&&y>=FARM.y0&&y<=FARM.y1;
 
         let pathKind=null;

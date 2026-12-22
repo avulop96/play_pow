@@ -5,6 +5,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../js/worldmap.js'), 'utf8');
+const constructionManifest = fs.readFileSync(path.join(__dirname, '../assets/construction_manifest.js'), 'utf8');
 
 function createWorld() {
   class Canvas {
@@ -13,10 +14,16 @@ function createWorld() {
   }
   const window = {};
   const context = vm.createContext({ window, OffscreenCanvas: Canvas });
+  vm.runInContext(constructionManifest, context, { filename: 'construction_manifest.js' });
   vm.runInContext(source, context, { filename: 'worldmap.js' });
   const world = window.PW.worldMap;
   world.build({ openCraft() {}, shrinePrompt() {}, shrineUse() {} });
-  return { world, utils: window.PW.mapUtils, terrainIds: window.PW.terrainIds };
+  return {
+    world,
+    utils: window.PW.mapUtils,
+    terrainIds: window.PW.terrainIds,
+    construction: window.PW_CONSTRUCTION
+  };
 }
 
 test('generated terrain, biome masks, and elevation are deterministic', () => {
@@ -89,6 +96,62 @@ test('central spawn, plaza, and farm retain clear land access', () => {
   }
 });
 
+test('measured building footprints block movement while entrances remain open to their paths', () => {
+  const { world } = createWorld();
+  const buildings = world.structs.filter(s => s.kind === 'building');
+  assert.deepEqual(Array.from(buildings, s => s.buildingId), ['H01', 'H02', 'H03', 'H04']);
+  const connected = new Set([64 * world.MAP + 64]), queue = [world.tileGrid[64 * world.MAP + 64]];
+  for (let i = 0; i < queue.length; i++) {
+    const tile = queue[i];
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+      const x = tile.x + dx, y = tile.y + dy;
+      if (x < 0 || y < 0 || x >= world.MAP || y >= world.MAP) continue;
+      const next = world.tileGrid[y * world.MAP + x];
+      if (next.pathKind && !connected.has(next.id)) {
+        connected.add(next.id);
+        queue.push(next);
+      }
+    }
+  }
+  for (const building of buildings) {
+    for (let y = building.footprint.minRow; y <= building.footprint.maxRow; y++) {
+      for (let x = building.footprint.minCol; x <= building.footprint.maxCol; x++) {
+        const tile = world.tileGrid[y * world.MAP + x];
+        assert.equal(tile.type === 'water', false);
+        assert.equal(tile.pathKind, null);
+        assert.equal(world.elevationLayer[y * world.MAP + x], 0);
+        assert.equal(world.blockedAt(x + .5, y + .5), true);
+      }
+    }
+    assert.ok(building.entrance);
+    assert.equal(world.blockedAt(building.entrance.x + .5, building.entrance.y + .5), false);
+    assert.ok(
+      world.tileGrid[building.entrance.y * world.MAP + building.entrance.x].pathKind,
+      `${building.buildingId} entrance should meet a path`
+    );
+    assert.ok(
+      connected.has(building.entrance.y * world.MAP + building.entrance.x),
+      `${building.buildingId} entrance should connect to the village paths`
+    );
+  }
+});
+
+test('measured construction IDs resolve to atlas frames or clean PNG overrides', () => {
+  const { construction } = createWorld();
+  const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, '../reports/terrain_asset_catalog.json'), 'utf8'));
+  const atlasIds = new Set(catalog.sprites.map(sprite => sprite.id));
+  for (const [id, entry] of Object.entries(construction.entries)) {
+    const runtimeIds = [...(entry.runtime_id ? [entry.runtime_id] : []), ...(entry.runtime_ids || [])];
+    assert.ok(runtimeIds.length, `${id} should map to an atlas frame`);
+    for (const runtimeId of runtimeIds) {
+      assert.ok(atlasIds.has(runtimeId), `${id} maps to missing atlas frame ${runtimeId}`);
+    }
+    if (entry.runtime_png) {
+      assert.ok(fs.existsSync(path.join(__dirname, '../assets', entry.runtime_png)), `${id} override PNG should exist`);
+    }
+  }
+});
+
 test('biomes use distinct terrain families and retain organic boundaries', () => {
   const { world } = createWorld();
   const counts = world.world.reduce((out, tile) => {
@@ -152,8 +215,12 @@ test('bridge decks reference measured sprites and remain walkable', () => {
   const { world } = createWorld();
   const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, '../reports/terrain_asset_catalog.json'), 'utf8'));
   const ids = new Set(catalog.sprites.map(sprite => sprite.id));
+  const completeDecks = new Set(['building_parts_001', 'building_parts_005']);
+  const modularParts = new Set(['building_parts_002', 'building_parts_003', 'building_parts_004']);
   for (const bridge of world.BRIDGES) {
     assert.ok(ids.has(bridge.deckSprite), `unknown bridge sprite: ${bridge.deckSprite}`);
+    assert.ok(completeDecks.has(bridge.deckSprite), `bridge must use a complete deck: ${bridge.deckSprite}`);
+    assert.equal(modularParts.has(bridge.deckSprite), false);
     assert.equal(world.blockedAt(bridge.x, bridge.y), false);
   }
 });

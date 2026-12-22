@@ -58,6 +58,8 @@ const player={
 const cam={x:0,y:0,init:false};
 
 const ELEV_PX=WM.ELEV_PX||9;
+const PLAYER_FRAME=AS.atlas.anims.player_walk_down;
+const BUILDING_SCALE=1.15*(PLAYER_FRAME.fh*.25/PLAYER_FRAME.scale)/42;
 function updateCamera(dt){
   const t=iso(player.x,player.y);t.y-=WM.elevAt(player.x,player.y)*ELEV_PX;
   if(!cam.init||Math.hypot(t.x-cam.x,t.y-cam.y)>700){cam.x=t.x;cam.y=t.y;cam.init=true;}
@@ -126,8 +128,9 @@ const SAND_SHORE_TILES={
 const DIRT_PATH_TILES=['terrain_ground_033','terrain_ground_035','terrain_ground_036','terrain_ground_037'];
 const STONE_PATH_TILES=['terrain_ground_053','terrain_ground_054','terrain_ground_055','terrain_ground_056','terrain_ground_057','terrain_ground_058','terrain_ground_059'];
 const BRIDGE_ASSETS={
-  assembly:{'001':'building_parts_001','002':'building_parts_002','005':'building_parts_005'},
-  deck:{'003':'building_parts_003','004':'building_parts_004'},
+  completeDecks:['building_parts_001','building_parts_005'],
+  modularParts:{swEnd:'building_parts_002',middle:'building_parts_003',neEnd:'building_parts_004'},
+  short:'building_parts_001',
   rail:'fence'
 };
 const WATER_NEIGHBORS=[[0,-1,1],[1,0,2],[0,1,4],[-1,0,8]]; // Logical N/E/S/W; catalog-compatible bit mask 1/2/4/8.
@@ -437,17 +440,17 @@ function drawBridges(){
     const g=bridgeGeom(b),L=g.len,Wd=g.wid;
     // water shadow
     quad([bpt(b,-L,-Wd,-3),bpt(b,L,-Wd,-3),bpt(b,L,Wd,-3),bpt(b,-L,Wd,-3)],'rgba(4,24,40,.28)');
-    const assetId=b.deckSprite||BRIDGE_ASSETS.deck[3];
-    const assembly=Object.values(BRIDGE_ASSETS.assembly).includes(assetId);
+    const assetId=b.deckSprite||BRIDGE_ASSETS.short;
+    const completeDeck=BRIDGE_ASSETS.completeDecks.includes(assetId);
     const asset=AS.still(assetId);
     const deck=bpt(b,0,0,BRIDGE_H);
     const sourceWidth=asset?.e.sw||asset?.e.w||143;
     const deckScale=L*64/sourceWidth;
-    if(!SP.still(ctx,assetId,deck[0],deck[1],{flip:false,scale:deckScale})){
+    if(!SP.still(ctx,assetId,deck[0],deck[1],{flip:!g.ns,scale:deckScale})){
       // Documented fallback: only used if a measured bridge asset fails to load.
       quad([bpt(b,-L,-Wd,BRIDGE_H),bpt(b,L,-Wd,BRIDGE_H),bpt(b,L,Wd,BRIDGE_H),bpt(b,-L,Wd,BRIDGE_H)],'#b07a46',C.outline);
     }
-    if(!assembly){
+    if(!completeDeck){
       const pts=railPoints(b);
       for(let i=0;i<pts.length-1;i++)railSegment(b,-1,pts[i],pts[i+1]);
     }
@@ -717,8 +720,38 @@ function drawCampfire(x,y){
   SP.glow(ctx,x,y-16,40,.2+.06*flick,'rgba(255,170,70,1)');
 }
 
+function drawMeasuredFence(o){
+  const entry=PW.construction.entry(o.fenceId),frame=PW.construction.frame(o.fenceId);
+  if(!entry||!frame)return;
+  const scale=entry.scale*BUILDING_SCALE/2;
+  const anchor=entry.anchor,k=o.kind==='fenceGate'&&o.orientation==='backslash'
+    ?entry.shear_backslash:entry.shear;
+  const vertex=(i,j)=>({x:(i-j)*32,y:(i+j-1)*16});
+  const v=o.kind==='fenceGate'||o.orientation==='slash'?vertex(o.i,o.j):vertex(o.i+2,o.j);
+  const x=W/2+v.x-cam.x,y=H/2+v.y-cam.y+12;
+  ctx.save();
+  if(o.kind==='fenceGate'||o.orientation==='slash'){
+    ctx.transform(scale,scale*k,0,scale,x-scale*anchor[0],y-scale*(anchor[1]+k*anchor[0]));
+  }else{
+    ctx.transform(-scale,scale*k,0,scale,x+scale*anchor[0],y-scale*(anchor[1]+k*anchor[0]));
+  }
+  const e=frame.e;
+  ctx.drawImage(frame.im,e.sx||0,e.sy||0,e.sw||e.w,e.sh||e.h,0,0,entry.w,entry.h);
+  ctx.restore();
+}
+
 // Campfire Animation (campfire) + Fence Set (fence_set) + Structures
 function drawStruct(s){
+  if(s.kind==='fenceSegment'||s.kind==='fenceGate'){drawMeasuredFence(s);return;}
+  if(s.kind==='building'){
+    const meta=PW.construction.entry(s.buildingId),{col,row}=s.frontCell;
+    const vx=(col-row)*32,vy=(col+row+1)*16;
+    const p={x:W/2+vx-cam.x,y:H/2+vy-cam.y+12-WM.elevAt(col,row)*ELEV_PX};
+    const scale=BUILDING_SCALE;
+    PW.construction.draw(ctx,s.buildingId,p.x-meta.anchor[0]*scale,p.y-meta.anchor[1]*scale,
+      meta.w*scale,meta.h*scale);
+    return;
+  }
   const p=screenPos(s.x,s.y);
   if(s.kind==='world_tree'||s.kind==='ancient'){
     const key=s.kind==='world_tree'?'world_tree_awake':'world_tree_idle';
@@ -805,6 +838,41 @@ function drawMinimap(force=false){
 }
 
 const renderQueue=[];
+function depthBounds(item){
+  const o=item.o;
+  if(item.t===2&&o.kind==='building')return o.footprint;
+  if(item.t===2&&(o.kind==='fenceSegment'||o.kind==='fenceGate'))return o.depthBounds;
+  const x=Math.floor(o.x),y=Math.floor(o.y);
+  return{minCol:x-.5,maxCol:x+.5,minRow:y-.5,maxRow:y+.5};
+}
+function behind(a,b){
+  const A=depthBounds(a),B=depthBounds(b);
+  return A.maxCol<B.minCol||A.maxRow<B.minRow;
+}
+function sortRenderQueue(){
+  const count=renderQueue.length,edges=Array.from({length:count},()=>[]),incoming=new Uint32Array(count);
+  for(let i=0;i<count;i++)for(let j=i+1;j<count;j++){
+    const ij=behind(renderQueue[i],renderQueue[j]),ji=behind(renderQueue[j],renderQueue[i]);
+    if(ij&&!ji){edges[i].push(j);incoming[j]++;}
+    else if(ji&&!ij){edges[j].push(i);incoming[i]++;}
+  }
+  const ready=[];
+  for(let i=0;i<count;i++)if(incoming[i]===0)ready.push(i);
+  const ordered=[];
+  while(ready.length){
+    ready.sort((a,b)=>renderQueue[a].d-renderQueue[b].d||a-b);
+    const i=ready.shift();
+    ordered.push(renderQueue[i]);
+    for(const j of edges[i])if(--incoming[j]===0)ready.push(j);
+  }
+  if(ordered.length<count){
+    const included=new Set(ordered);
+    const remainder=renderQueue.filter(item=>!included.has(item)).sort((a,b)=>a.d-b.d);
+    ordered.push(...remainder);
+  }
+  renderQueue.length=0;
+  renderQueue.push(...ordered);
+}
 function draw(){
   try{
     if(PW.dungeon&&PW.dungeon.active){
@@ -866,7 +934,7 @@ function draw(){
     }
     for(let i=0;i<BRIDGES.length;i++){
       const br=BRIDGES[i];if(!onScreen(br.x,br.y))continue;
-      if(Object.values(BRIDGE_ASSETS.assembly).includes(br.deckSprite))continue;
+      if(BRIDGE_ASSETS.completeDecks.includes(br.deckSprite))continue;
       const pts=railPoints(br),wid=(br.dir==='ns'?br.hw:br.hh)*.9;
       for(let k=0;k<pts.length-1;k++){
         const mid=(pts[k]+pts[k+1])/2;
@@ -878,7 +946,7 @@ function draw(){
     renderQueue.push({d:femaleNpc.x+femaleNpc.y,t:9,o:femaleNpc});
     renderQueue.push({d:maleNpc.x+maleNpc.y,t:10,o:maleNpc});
     renderQueue.push({d:player.x+player.y,t:5,o:player});
-    renderQueue.sort((a,b)=>a.d-b.d);
+    sortRenderQueue();
 
     for(let i=0;i<renderQueue.length;i++){
       const item=renderQueue[i],o=item.o;
