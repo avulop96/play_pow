@@ -5,6 +5,8 @@
 const PW=window.PW=window.PW||{};
 
 const MAP=128,SEED=1337;
+const TERRAIN_IDS=Object.freeze({grass:0,grass2:1,dirt:2,stone:3,water:4,sand:5,straw:6,gravel:7,mud:8});
+const PATH_KINDS=new Set(['mainRoad','farmSoil','bridge','villagePlaza','sanctuaryCourt']);
 const SPAWN={x:64,y:65};
 
 const BRIDGES=[
@@ -543,7 +545,7 @@ class WorldMap{
     Object.assign(this.maleNpc,{x:62.2,y:58.0,face:'down',walk:0,running:false,talkTimer:0,wpIdx:0,waitTimer:2.8});
 
     this.groundLayer.fill(0);this.elevationLayer.fill(0);this.bridgeLayer.fill(0);this.biomeLayer.fill(0);
-    const CODE={grass:0,grass2:1,dirt:2,stone:3,water:4,sand:5,straw:6,gravel:7,mud:8};
+    const CODE=TERRAIN_IDS;
     const nearWaterRing=(x,y)=>{
       for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
         if(Math.hypot(dx,dy)<=1.5&&isLakeOrRiver(x+dx,y+dy))return true;
@@ -584,10 +586,10 @@ class WorldMap{
         else if(inSouthQuarry&&vnoise(x,y,10,2)>0.6)type='stone';
 
         const inPlaza=x>=PLAZA.x0&&x<=PLAZA.x1&&y>=PLAZA.y0&&y<=PLAZA.y1;
-        const onNorthRoad=Math.abs(x-64)<=1&&y>=31&&y<=59;
-        const onSouthRoad=Math.abs(x-64)<=1&&y>=69&&y<=100;
-        const onEastWestRoad=Math.abs(y-64)<=1&&x>=40&&x<=88;
-        const onBrookRoad=Math.abs(y-47)<=1&&x>=83&&x<=93;
+        const onNorthRoad=x===64&&y>=31&&y<=59;
+        const onSouthRoad=x===64&&y>=69&&y<=100;
+        const onEastWestRoad=y===64&&x>=40&&x<=88;
+        const onBrookRoad=y===47&&x>=83&&x<=93;
         const onShrineCourt=Math.hypot(x-64,y-29)<=6.2;
         // Short dirt trails from each cottage to the nearest main road (rows y=44 / y=55).
         const onHouseTrail=(y===58&&((x>=55&&x<=63)||(x>=65&&x<=73)))||(y===69&&((x>=55&&x<=63)||(x>=65&&x<=73)));
@@ -604,7 +606,7 @@ class WorldMap{
         const waterKind=waterKindAt(x,y);
         if(waterKind)type='water';
 
-        const t={x,y,type,biome:biomeIndex,waterKind,pathKind};
+        const t={id:y*MAP+x,x,y,type,terrainId:CODE[type],biome:biomeIndex,waterKind,pathKind,pathMask:0};
         this.world.push(t);
         this.tileGrid[y*MAP+x]=t;
         this.groundLayer[y*MAP+x]=CODE[type];
@@ -630,6 +632,18 @@ class WorldMap{
           this.elevationLayer[y*MAP+x]=1;
         }
       }
+    }
+
+    for(const t of this.world){
+      if(!t.pathKind)continue;
+      let mask=0;
+      for(const [dx,dy,bit] of [[0,-1,1],[1,0,2],[0,1,4],[-1,0,8]]){
+        const nx=t.x+dx,ny=t.y+dy;
+        if(nx<0||ny<0||nx>=MAP||ny>=MAP)continue;
+        const neighbor=this.tileGrid[ny*MAP+nx];
+        if(neighbor&&PATH_KINDS.has(neighbor.pathKind))mask|=bit;
+      }
+      t.pathMask=mask;
     }
 
     for(let y=0;y<MAP;y++){
@@ -999,6 +1013,7 @@ class WorldMap{
 }
 
 PW.worldMap=new WorldMap();
+PW.terrainIds=TERRAIN_IDS;
 PW.worldMap.LAYOUT={PLAZA,CAMPFIRE,FARM,SHRINE_PLATEAU,MOSS_PATROL,REGIONS};
 PW.mapUtils={MAP,SEED,SPAWN,BRIDGES,REGIONS,hash,randGen,iso,distIso,isLakeOrRiver,onBridge,nearBridgeApproach,inWater,reservedAt,migrateLegacyPosition};
 })();

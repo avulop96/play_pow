@@ -123,7 +123,7 @@ const SAND_SHORE_TILES={
   8:['terrain_water_058'],9:['terrain_water_052','terrain_water_060'],
   12:['terrain_water_055','terrain_water_056']
 };
-const DIRT_PATH_TILES=['terrain_ground_033','terrain_ground_034','terrain_ground_035','terrain_ground_036','terrain_ground_037','terrain_ground_038','terrain_ground_039'];
+const DIRT_PATH_TILES=['terrain_ground_033','terrain_ground_035','terrain_ground_036','terrain_ground_037'];
 const STONE_PATH_TILES=['terrain_ground_053','terrain_ground_054','terrain_ground_055','terrain_ground_056','terrain_ground_057','terrain_ground_058','terrain_ground_059'];
 const BRIDGE_ASSETS={
   assembly:{'001':'building_parts_001','002':'building_parts_002','005':'building_parts_005'},
@@ -151,17 +151,7 @@ function legacyShoreMask(mask){
   return legacy;
 }
 function pathConnectionMask(t){
-  let mask=0;
-  const wants=(nx,ny)=>{
-    if(nx<0||ny<0||nx>=MAP||ny>=MAP)return false;
-    const n=WM.tileGrid[ny*MAP+nx];
-    return n&&(n.pathKind===t.pathKind||n.pathKind==='mainRoad'||n.pathKind==='villagePlaza'||n.pathKind==='bridge');
-  };
-  if(wants(t.x,t.y-1))mask|=1;
-  if(wants(t.x+1,t.y))mask|=2;
-  if(wants(t.x,t.y+1))mask|=4;
-  if(wants(t.x-1,t.y))mask|=8;
-  return mask;
+  return t.pathMask||0;
 }
 function terrainVariant(t){
   if(t.pathKind==='mainRoad'||t.pathKind==='farmSoil'){
@@ -179,11 +169,8 @@ function terrainVariant(t){
     const nx=t.x+dx,ny=t.y+dy;
     return nx<0||ny<0||nx>=MAP||ny>=MAP?null:WM.tileGrid[ny*MAP+nx];
   }).filter(Boolean);
-  const unlike=cardinal.filter(n=>n.type!==t.type).length;
-  const nearPath=cardinal.some(n=>n.type==='dirt'||n.type==='stone');
   const detail=hash(t.x+11,t.y+7);
   const variant=hash(t.x+491,t.y+829)>>>0;
-  if(nearPath&&unlike>0&&detail%7===0)return GROUND_TRACKS[t.type]||pool[0];
   const patch=hash(Math.floor(t.x/4),Math.floor(t.y/4)+(t.biome||0)*997)>>>0;
   return pool[(detail%4===0?variant:patch+variant%3)%pool.length];
 }
@@ -777,14 +764,29 @@ function drawFishing(){
 }
 
 // 6. MINIMAP & MAIN DRAW LOOP
-let minimapTimer=0;
+let minimapTimer=0,minimapZoom=2.2;
+function drawDungeonMinimap(mm){
+  if(!mm||!PW.dungeon.DungeonManager)return;
+  const mc=mm.getContext('2d'),size=PW.dungeon.DungeonManager.layout?.size||1;
+  mc.clearRect(0,0,mm.width,mm.height);
+  mc.save();
+  mc.translate(mm.width/2-player.x/size*mm.width*minimapZoom,mm.height/2-player.y/size*mm.height*minimapZoom);
+  mc.scale(minimapZoom,minimapZoom);
+  PW.dungeon.DungeonManager.drawMinimap(mc,mm.width,mm.height,player);
+  mc.restore();
+}
 function drawMinimap(force=false){
   if(!force&&minimapTimer>0)return;
   minimapTimer=0.08;
   const mm=$('minimap');
   if(!mm||!WM.minimapCache)return;
   const mc=mm.getContext('2d');
-  mc.clearRect(0,0,MAP,MAP);
+  mc.setTransform(1,0,0,1,0,0);
+  mc.clearRect(0,0,mm.width,mm.height);
+  mc.save();
+  const px=Math.max(0,Math.min(MAP,player.x)),py=Math.max(0,Math.min(MAP,player.y));
+  mc.translate(mm.width/2-px*minimapZoom,mm.height/2-py*minimapZoom);
+  mc.scale(minimapZoom,minimapZoom);
   mc.drawImage(WM.minimapCache,0,0);
 
   mc.fillStyle='#fbbf24';mc.fillRect(48,11,5,5);
@@ -796,9 +798,10 @@ function drawMinimap(force=false){
   if(PW.dungeon&&PW.dungeon.GateManager)PW.dungeon.GateManager.drawMinimap(mc);
   if(PW.bots)PW.bots.drawMinimap(mc);
 
-  const px=Math.round(player.x),py=Math.round(player.y);
-  mc.fillStyle='#ffffff';mc.fillRect(px-2,py-2,5,5);
-  mc.fillStyle='#ef4444';mc.fillRect(px-1,py-1,3,3);
+  const tx=Math.round(player.x),ty=Math.round(player.y);
+  mc.fillStyle='#ffffff';mc.fillRect(tx-2,ty-2,5,5);
+  mc.fillStyle='#ef4444';mc.fillRect(tx-1,ty-1,3,3);
+  mc.restore();
 }
 
 const renderQueue=[];
@@ -810,7 +813,7 @@ function draw(){
       if(minimapTimer<=0){
         minimapTimer=0.08;
         const mm=$('minimap');
-        if(mm&&PW.dungeon.DungeonManager)PW.dungeon.DungeonManager.drawMinimap(mm.getContext('2d'),mm.width,mm.height,player);
+        drawDungeonMinimap(mm);
       }
       return;
     }
@@ -2028,6 +2031,8 @@ $('btnStart').addEventListener('click',finishCreate);
 $('btnBack').addEventListener('click',showTitleMain);
 $('nameIn').addEventListener('keydown',e=>{if(e.key==='Enter')finishCreate();});
 $('menuBtn').addEventListener('click',toggleMenu);
+$('mapZoomOut').addEventListener('click',()=>{minimapZoom=Math.max(1.2,minimapZoom-.4);drawMinimap(true);});
+$('mapZoomIn').addEventListener('click',()=>{minimapZoom=Math.min(4.2,minimapZoom+.4);drawMinimap(true);});
 $('fullscreenBtn').addEventListener('click',async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();$('fullscreenBtn').textContent='⤢';}else{await document.exitFullscreen();$('fullscreenBtn').textContent='⛶';}}catch(e){toast('Thiết bị hoặc trình duyệt không hỗ trợ toàn màn hình.',2200,true);}});
 document.addEventListener('fullscreenchange',()=>{$('fullscreenBtn').textContent=document.fullscreenElement?'⤢':'⛶';});
 $('btnSaveFile').addEventListener('click',downloadSave);

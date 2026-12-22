@@ -29,10 +29,13 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18232b;col
 #hpText{font-size:9px;font-weight:bold;color:#86efac;white-space:nowrap}
 
 /* Top-Right: Cached OffscreenCanvas Minimap & Action Buttons */
-#topRight{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
-#minimapWrap{background:var(--panel);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:6px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
-#minimap{width:86px;height:86px;border-radius:4px;border:1px solid rgba(255,255,255,.15);image-rendering:pixelated;background:#18232b}
-#zoneName{font-size:9px;color:#cbd5e1;letter-spacing:.2px}
+#topRight{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;align-items:flex-end;gap:7px;pointer-events:auto}
+#minimapWrap{position:relative;background:var(--panel);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:18px;padding:7px;display:flex;flex-direction:column;align-items:center;gap:5px;box-shadow:0 8px 24px rgba(0,0,0,.48);pointer-events:auto}
+#minimap{width:184px;height:184px;border-radius:50%;border:2px solid rgba(255,255,255,.3);image-rendering:pixelated;background:#18232b;box-shadow:inset 0 0 0 1px rgba(15,23,42,.7)}
+#mapZoom{position:absolute;right:14px;bottom:40px;display:flex;gap:4px}
+#mapZoom button{width:25px;height:25px;padding:0;border:1px solid rgba(255,255,255,.42);border-radius:50%;background:rgba(15,23,42,.86);color:var(--cream);font:bold 15px ui-monospace,monospace;line-height:1;cursor:pointer}
+#mapZoom button:hover{border-color:var(--rare);background:#22283a}
+#zoneName{max-width:184px;font-size:10px;color:#dbe4f0;letter-spacing:.2px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topBtns{display:flex;gap:4px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}
 .topBtns button{font:10px ui-monospace,monospace;color:var(--cream);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:5px 7px;cursor:pointer}
 .topBtns button:hover{border-color:var(--green);background:#22283a}
@@ -82,7 +85,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18232b;col
 .assetCard b{display:block;font-size:10px;overflow-wrap:anywhere;margin-top:5px}
 .assetCard small{display:block;color:#94a3b8;font-size:9px;margin-top:3px}
 #assetStatus{font-size:10px;color:#94a3b8;margin-left:auto}
-@media(max-width:600px){#assetBrowser{inset:2vh 2vw;padding:8px}#assetGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.topBtns button{padding:4px 5px;font-size:9px}}
+@media(max-width:600px){#assetBrowser{inset:2vh 2vw;padding:8px}#assetGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.topBtns button{padding:4px 5px;font-size:9px}#minimap{width:136px;height:136px}#zoneName{max-width:136px}#minimapWrap{padding:5px;border-radius:16px}#mapZoom{right:10px;bottom:32px}#mapZoom button{width:22px;height:22px;font-size:13px}}
 
 #inventory{left:50%;top:50%;transform:translate(-50%,-50%);width:min(390px,92vw);max-height:78vh;overflow:auto;display:none;z-index:15}
 #questModal{left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);max-height:80vh;overflow:auto;z-index:15}
@@ -132,7 +135,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18232b;col
 :root{--safe-b:env(safe-area-inset-bottom,0px);--safe-r:env(safe-area-inset-right,0px);--safe-l:env(safe-area-inset-left,0px);--safe-t:env(safe-area-inset-top,0px)}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-#topLeft{position:absolute;left:calc(8px + var(--safe-l));top:calc(8px + var(--safe-t));display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:min(270px,62vw)}
+#topLeft{position:absolute;left:calc(8px + var(--safe-l));top:calc(8px + var(--safe-t));display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:min(270px,52vw)}
 /* top status: position + FPS only */
 #debug{padding:4px 9px;background:var(--panel);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:6px;font-size:11px;line-height:1.3;color:var(--cream);box-shadow:0 4px 12px rgba(0,0,0,.35);white-space:nowrap}
 /* Quest button + cards */
@@ -174,7 +177,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #act.bite{background:rgba(245,158,11,.95);border-color:#fef08a;color:#0f172a;animation:pulse .35s infinite alternate}
 @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.08)}}
 @media(pointer:coarse){#controls{display:block}#help{display:none}.hslot{width:36px;height:36px}}
-@media(max-width:480px){#minimap{width:74px;height:74px}#arc{--R:92px}}
+@media(max-width:380px){#minimap{width:112px;height:112px}#zoneName{max-width:112px}#arc{--R:92px}}
 @media(max-height:420px){#arc{--oy:calc(70px + var(--safe-b));--R:78px}#stick{bottom:calc(46px + var(--safe-b));width:92px;height:92px}}
 /* Grid inventory: icons only, quantity badge in the corner */
 #items .bagGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
@@ -201,7 +204,11 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 
   <div id="topRight">
     <div id="minimapWrap">
-      <canvas id="minimap" width="100" height="100"></canvas>
+      <canvas id="minimap" width="192" height="192" aria-label="Live map centered on the player"></canvas>
+      <div id="mapZoom" aria-label="Map zoom controls">
+        <button id="mapZoomOut" type="button" aria-label="Zoom map out" title="Zoom out">-</button>
+        <button id="mapZoomIn" type="button" aria-label="Zoom map in" title="Zoom in">+</button>
+      </div>
       <div id="zoneName">Central Village</div>
     </div>
     <div class="topBtns">
@@ -337,17 +344,17 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   <input type="file" id="fileIn" accept=".json,application/json" hidden>
   <div id="help">WASD: Move · E/Space: Act · K: Attack · R: Aim · 1-8: Hotbar · I: Bag · Q: Full quests · B: Bots · Esc: Menu</div>
 </div>
-<script src="assets/atlas.js?v=v47-autotile-bridge"></script>
-<script src="assets/atlas_frame_crops.js?v=v47-autotile-bridge"></script>
-<script src="js/asset_catalog.js?v=v47-autotile-bridge"></script>
-<script src="js/asset_browser.js?v=v47-autotile-bridge"></script>
-<script src="js/assets.js?v=v47-autotile-bridge"></script>
-<script src="js/sprites.js?v=v47-autotile-bridge"></script>
-<script src="js/audio.js?v=v47-autotile-bridge"></script>
-<script src="js/worldmap.js?v=v47-autotile-bridge"></script>
-<script src="js/bot.js?v=v47-autotile-bridge"></script>
-<script src="js/dungeon.js?v=v47-autotile-bridge"></script>
-<script src="js/fishing.js?v=v47-autotile-bridge"></script>
-<script src="js/game.js?v=v47-autotile-bridge"></script>
+<script src="assets/atlas.js?v=v48-live-map-path-atlas"></script>
+<script src="assets/atlas_frame_crops.js?v=v48-live-map-path-atlas"></script>
+<script src="js/asset_catalog.js?v=v48-live-map-path-atlas"></script>
+<script src="js/asset_browser.js?v=v48-live-map-path-atlas"></script>
+<script src="js/assets.js?v=v48-live-map-path-atlas"></script>
+<script src="js/sprites.js?v=v48-live-map-path-atlas"></script>
+<script src="js/audio.js?v=v48-live-map-path-atlas"></script>
+<script src="js/worldmap.js?v=v48-live-map-path-atlas"></script>
+<script src="js/bot.js?v=v48-live-map-path-atlas"></script>
+<script src="js/dungeon.js?v=v48-live-map-path-atlas"></script>
+<script src="js/fishing.js?v=v48-live-map-path-atlas"></script>
+<script src="js/game.js?v=v48-live-map-path-atlas"></script>
 </body>
 </html>

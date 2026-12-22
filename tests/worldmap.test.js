@@ -16,7 +16,7 @@ function createWorld() {
   vm.runInContext(source, context, { filename: 'worldmap.js' });
   const world = window.PW.worldMap;
   world.build({ openCraft() {}, shrinePrompt() {}, shrineUse() {} });
-  return { world, utils: window.PW.mapUtils };
+  return { world, utils: window.PW.mapUtils, terrainIds: window.PW.terrainIds };
 }
 
 test('generated terrain, biome masks, and elevation are deterministic', () => {
@@ -40,6 +40,32 @@ test('generated terrain, biome masks, and elevation are deterministic', () => {
   assert.equal(a.world.tileGrid[120 * 128 + 120].waterKind, 'sea');
   assert.ok(a.world.biomeLayer.some(code => code > 0));
   assert.ok(a.world.elevationLayer.some(level => level === 2));
+});
+
+test('every tile has a stable coordinate ID, terrain ID, and exact path connection mask', () => {
+  const { world, terrainIds } = createWorld();
+  const pathKinds = new Set(['mainRoad', 'farmSoil', 'bridge', 'villagePlaza', 'sanctuaryCourt']);
+  const directions = [[0, -1, 1], [1, 0, 2], [0, 1, 4], [-1, 0, 8]];
+  const ids = new Set();
+  for (const tile of world.world) {
+    const index = tile.y * world.MAP + tile.x;
+    ids.add(tile.id);
+    assert.equal(tile.id, index);
+    assert.equal(tile.terrainId, terrainIds[tile.type]);
+    let expectedMask = 0;
+    if (tile.pathKind) {
+      for (const [dx, dy, bit] of directions) {
+        const x = tile.x + dx, y = tile.y + dy;
+        if (x >= 0 && y >= 0 && x < world.MAP && y < world.MAP &&
+          pathKinds.has(world.tileGrid[y * world.MAP + x].pathKind)) {
+          expectedMask |= bit;
+        }
+      }
+    }
+    assert.equal(tile.pathMask, expectedMask);
+  }
+  assert.equal(ids.size, world.MAP * world.MAP);
+  assert.equal(world.tileGrid[64 * world.MAP + 64].pathMask, 15);
 });
 
 test('bridges remain walkable while neighboring river and lake water stays blocked', () => {
@@ -136,10 +162,31 @@ test('main roads and village plazas have deterministic neighbor-aware path metad
   const { world } = createWorld();
   const roadTiles = world.world.filter(tile => tile.pathKind === 'mainRoad');
   const plazaTiles = world.world.filter(tile => tile.pathKind === 'villagePlaza');
+  const start = world.tileGrid[64 * world.MAP + 64];
+  const queue = [start];
+  const connected = new Set([start.id]);
+  const directions = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  for (let i = 0; i < queue.length; i++) {
+    const tile = queue[i];
+    for (const [dx, dy] of directions) {
+      const x = tile.x + dx, y = tile.y + dy;
+      if (x < 0 || y < 0 || x >= world.MAP || y >= world.MAP) continue;
+      const neighbor = world.tileGrid[y * world.MAP + x];
+      if (neighbor.pathKind && !connected.has(neighbor.id)) {
+        connected.add(neighbor.id);
+        queue.push(neighbor);
+      }
+    }
+  }
   assert.ok(roadTiles.length > 100);
   assert.ok(plazaTiles.length >= 81);
   for (const tile of roadTiles.concat(plazaTiles)) {
     assert.notEqual(tile.pathKind, null);
+  }
+  assert.equal(world.tileGrid[42 * world.MAP + 64].pathKind, 'mainRoad');
+  assert.notEqual(world.tileGrid[42 * world.MAP + 63].pathKind, 'mainRoad');
+  for (const [x, y] of [[64, 42], [64, 80], [44, 64], [84, 64]]) {
+    assert.ok(connected.has(y * world.MAP + x), `expected central path connection at ${x},${y}`);
   }
 });
 
